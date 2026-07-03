@@ -23,6 +23,8 @@ try {
         check_in TIME DEFAULT NULL,
         check_out TIME DEFAULT NULL,
         total_hours DECIMAL(5,2) DEFAULT 0,
+        daily_rate DECIMAL(10,2) DEFAULT NULL,
+        total_wage DECIMAL(12,2) DEFAULT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         UNIQUE KEY unique_attendance (user_id, date),
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -30,6 +32,9 @@ try {
 } catch (PDOException $e) {
     // Table might already exist
 }
+// Add daily_rate and total_wage columns if missing (existing tables)
+try { $db->exec("ALTER TABLE attendance ADD COLUMN daily_rate DECIMAL(10,2) DEFAULT NULL AFTER total_hours"); } catch (PDOException $e) {}
+try { $db->exec("ALTER TABLE attendance ADD COLUMN total_wage DECIMAL(12,2) DEFAULT NULL AFTER daily_rate"); } catch (PDOException $e) {}
 
 // Handle AJAX: Get worker attendance for a date range
 if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
@@ -119,19 +124,32 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['mark_attendance'])) {
                     }
                 }
 
-                $stmt = $db->prepare("INSERT INTO attendance (user_id, date, status, check_in, check_out, total_hours, created_at)
-                    VALUES (:user_id, :date, :status, :check_in, :check_out, :total_hours, NOW())
-                    ON DUPLICATE KEY UPDATE status = :status2, check_in = :check_in2, check_out = :check_out2, total_hours = :total_hours2");
+                // Get worker's current daily rate (used for new attendance records)
+                $rate_stmt = $db->prepare("SELECT COALESCE(daily_rate, 25000) FROM workers WHERE user_id = ?");
+                $rate_stmt->execute([$worker_id]);
+                $daily_rate_val = $rate_stmt->fetchColumn();
+                if (!$daily_rate_val) $daily_rate_val = 25000;
+
+                // Calculate wage based on status
+                $day_factor = in_array($status, ['present', 'late']) ? 1 : ($status == 'half_day' ? 0.5 : 0);
+                $total_wage_val = $daily_rate_val * $day_factor;
+
+                $stmt = $db->prepare("INSERT INTO attendance (user_id, date, status, check_in, check_out, total_hours, daily_rate, total_wage, created_at)
+                    VALUES (:user_id, :date, :status, :check_in, :check_out, :total_hours, :daily_rate, :total_wage, NOW())
+                    ON DUPLICATE KEY UPDATE status = :status2, check_in = :check_in2, check_out = :check_out2, total_hours = :total_hours2, total_wage = :total_wage2");
                 $stmt->bindParam(":user_id", $worker_id);
                 $stmt->bindParam(":date", $date);
                 $stmt->bindParam(":status", $status);
                 $stmt->bindParam(":check_in", $check_in);
                 $stmt->bindParam(":check_out", $check_out);
                 $stmt->bindParam(":total_hours", $total_hours);
+                $stmt->bindParam(":daily_rate", $daily_rate_val);
+                $stmt->bindParam(":total_wage", $total_wage_val);
                 $stmt->bindParam(":status2", $status);
                 $stmt->bindParam(":check_in2", $check_in);
                 $stmt->bindParam(":check_out2", $check_out);
                 $stmt->bindParam(":total_hours2", $total_hours);
+                $stmt->bindParam(":total_wage2", $total_wage_val);
                 $stmt->execute();
 
                 $marked++;
@@ -153,11 +171,21 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_attendance'])) 
 
     if ($record_id) {
         try {
-            $stmt = $db->prepare("UPDATE attendance SET status = :status, check_in = :check_in, check_out = :check_out, total_hours = :total_hours WHERE id = :id");
+            // Keep the original daily_rate snapshot, recalculate total_wage
+            $orig = $db->prepare("SELECT COALESCE(daily_rate, 25000) FROM attendance WHERE id = ?");
+            $orig->execute([$record_id]);
+            $daily_rate_val = $orig->fetchColumn();
+            if (!$daily_rate_val) $daily_rate_val = 25000;
+
+            $day_factor = in_array($status, ['present', 'late']) ? 1 : ($status == 'half_day' ? 0.5 : 0);
+            $total_wage_val = $daily_rate_val * $day_factor;
+
+            $stmt = $db->prepare("UPDATE attendance SET status = :status, check_in = :check_in, check_out = :check_out, total_hours = :total_hours, total_wage = :total_wage WHERE id = :id");
             $stmt->bindParam(":status", $status);
             $stmt->bindParam(":check_in", $check_in);
             $stmt->bindParam(":check_out", $check_out);
             $stmt->bindParam(":total_hours", $total_hours);
+            $stmt->bindParam(":total_wage", $total_wage_val);
             $stmt->bindParam(":id", $record_id);
             if ($stmt->execute()) {
                 $success = "Attendance record updated successfully!";
@@ -194,7 +222,7 @@ $filter_status = $_GET['status'] ?? '';
 $workers_query = "SELECT u.id, u.full_name, u.employee_id, COALESCE(w.daily_rate, 25000) as daily_rate
                   FROM users u
                   LEFT JOIN workers w ON w.user_id = u.id
-                  WHERE u.role = 'worker' AND u.status = 'active'
+                  WHERE " . staffRoleFilter('u') . " AND u.status = 'active'
                   ORDER BY u.full_name ASC";
 $workers_stmt = $db->prepare($workers_query);
 $workers_stmt->execute();
@@ -204,7 +232,7 @@ $workers = $workers_stmt->fetchAll(PDO::FETCH_ASSOC);
 $query = "SELECT a.*, u.full_name, u.employee_id, u.department
           FROM attendance a
           JOIN users u ON a.user_id = u.id
-          WHERE 1=1";
+          WHERE " . staffRoleFilter('u');
 $params = [];
 
 if (!empty($filter_date)) {

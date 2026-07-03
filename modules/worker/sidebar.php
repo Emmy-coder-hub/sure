@@ -12,7 +12,7 @@ $collapsed_class = '';
                 <div class="w-14 h-14 bg-gradient-to-br from-[#0f2b4a] to-[#1a3f5c] rounded-xl flex items-center justify-center mx-auto logo-icon shadow-md">
                     <i class="fas fa-hard-hat text-white text-xl"></i>
                 </div>
-                <h2 class="text-gray-800 font-bold text-lg mt-3 logo-text">Sure Engineering</h2>
+                <h2 class="text-gray-800 font-bold text-lg mt-3 logo-text">Sure Engineering Group Ltd</h2>
                 <p class="text-gray-400 text-xs mt-1 logo-sub">Worker Portal</p>
             </div>
         </div>
@@ -44,6 +44,9 @@ $collapsed_class = '';
             <div class="sidebar-section">ATTENDANCE</div>
             <a href="attendance.php" class="sidebar-link <?php echo $current_page == 'attendance.php' ? 'active' : ''; ?>">
                 <i class="fas fa-calendar-check"></i> <span>My Attendance</span>
+            </a>
+            <a href="salary.php" class="sidebar-link <?php echo $current_page == 'salary.php' ? 'active' : ''; ?>">
+                <i class="fas fa-coins"></i> <span>My Salary</span>
             </a>
 
             <div class="sidebar-section">COMMUNICATION</div>

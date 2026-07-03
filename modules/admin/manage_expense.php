@@ -37,7 +37,7 @@ if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQU
             $total = $db->query("SELECT COALESCE(SUM(quantity * unit_price), 0) FROM materials")->fetchColumn();
         } elseif ($cat == 'salaries') {
             $m = date('Y-m');
-            $total = $db->query("SELECT COALESCE(SUM(w.daily_rate), 0) FROM attendance a JOIN workers w ON w.user_id = a.user_id WHERE a.date LIKE '$m%' AND a.status IN ('present','late','half_day')")->fetchColumn();
+            $total = $db->query("SELECT COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN COALESCE(a.daily_rate, w.daily_rate, 0) WHEN a.status = 'half_day' THEN COALESCE(a.daily_rate, w.daily_rate, 0) * 0.5 ELSE 0 END), 0) FROM attendance a LEFT JOIN workers w ON w.user_id = a.user_id WHERE a.date LIKE '$m%' AND a.status IN ('present','late','half_day')")->fetchColumn();
         }
         echo json_encode(['total' => round($total), 'label' => ucfirst($cat) . ' Total Cost']);
         exit;
@@ -248,7 +248,7 @@ try {
 }
 
 $material_total = $db->query("SELECT COALESCE(SUM(quantity * unit_price), 0) FROM materials")->fetchColumn();
-$salary_total = $db->query("SELECT COALESCE(SUM(w.daily_rate), 0) FROM attendance a JOIN workers w ON w.user_id = a.user_id WHERE a.date LIKE '" . date('Y-m') . "%' AND a.status IN ('present','late','half_day')")->fetchColumn();
+$salary_total = $db->query("SELECT COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN COALESCE(a.daily_rate, w.daily_rate, 0) WHEN a.status = 'half_day' THEN COALESCE(a.daily_rate, w.daily_rate, 0) * 0.5 ELSE 0 END), 0) FROM attendance a LEFT JOIN workers w ON w.user_id = a.user_id WHERE a.date LIKE '" . date('Y-m') . "%' AND a.status IN ('present','late','half_day')")->fetchColumn();
 $grand_total_expense = $total_expenses + $equipment_total + $material_total + $salary_total;
 
 // Monthly expenses for chart

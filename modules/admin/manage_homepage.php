@@ -72,7 +72,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $hero_items = array_values(array_filter($hero_items, function($v) use ($remove_imgs) {
             return !in_array($v['path'], $remove_imgs);
         }));
-        $additional_data = json_encode(['images' => $hero_items]);
+        $taglines = $_POST['hero_tagline'] ?? [];
+        $taglines = array_values(array_filter($taglines, function($v) { return trim($v) !== ''; }));
+        $additional_data = json_encode(['images' => $hero_items, 'taglines' => $taglines]);
     } elseif ($section_key == 'stats') {
         $additional_data = json_encode([
             'projects_done' => intval($_POST['stat_projects'] ?? 0),
@@ -125,6 +127,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
         }
         $additional_data = json_encode(['links' => $links]);
+    } elseif ($section_key == 'about_history') {
+        $h_titles = $_POST['hist_title'] ?? [];
+        $h_descs = $_POST['hist_desc'] ?? [];
+        $entries = [];
+        foreach ($h_titles as $i => $t) {
+            if (trim($t)) {
+                $entries[] = ['title' => trim($t), 'description' => trim($h_descs[$i] ?? '')];
+            }
+        }
+        $additional_data = json_encode(['entries' => $entries]);
+
     } elseif ($section_key == 'footer_content') {
         $fl_titles = $_POST['fl_title'] ?? [];
         $fl_urls = $_POST['fl_url'] ?? [];
@@ -134,8 +147,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $useful_links[] = ['title' => trim($t), 'url' => trim($fl_urls[$i] ?? '#')];
             }
         }
+        $title = trim($_POST['footer_company'] ?? '');
         $additional_data = json_encode([
             'company_name' => trim($_POST['footer_company'] ?? ''),
+            'copyright' => trim($_POST['footer_copyright'] ?? ''),
+            'address' => trim($_POST['fc_address'] ?? ''),
             'stats' => [
                 'completed_projects' => trim($_POST['stat_projects'] ?? '150+'),
                 'safety_incidents' => trim($_POST['stat_safety'] ?? 'Zero'),
@@ -155,7 +171,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
 
     // Gallery images for generic sections
-    if (!in_array($section_key, ['hero', 'stats', 'about_values', 'contact_info', 'site_social', 'footer_content'])) {
+    if (!in_array($section_key, ['hero', 'stats', 'about_values', 'contact_info', 'site_social', 'footer_content', 'about_history'])) {
         $gallery_items = $existing_data['images'] ?? [];
         if (isset($_FILES['section_gallery'])) {
             $allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
@@ -240,7 +256,7 @@ try {
 $page_map = [
     'hero' => 'home', 'stats' => 'home', 'home_projects_title' => 'home', 'home_about_short' => 'home',
     'about' => 'about', 'about_hero' => 'about', 'about_mission' => 'about', 'about_vision' => 'about',
-    'about_values' => 'about', 'about_team_title' => 'about',
+    'about_values' => 'about', 'about_team_title' => 'about', 'about_history' => 'about',
     'projects_hero' => 'projects', 'projects_intro' => 'projects',
     'contact' => 'contact', 'contact_hero' => 'contact', 'contact_info' => 'contact',
     'footer_content' => 'site', 'site_social' => 'site'
@@ -349,6 +365,7 @@ include '../../includes/sidebar.php';
             $is_values = $sk == 'about_values';
             $is_contact_info = $sk == 'contact_info';
             $is_social = $sk == 'site_social';
+            $is_history = $sk == 'about_history';
             $is_team = strpos($sk, 'team_member') === 0;
             $additional = json_decode($section['additional_data'] ?? '{}', true);
         ?>
@@ -396,6 +413,26 @@ include '../../includes/sidebar.php';
                 </div>
                 <button type="button" class="btn-add" onclick="addValueRow()"><i class="fas fa-plus mr-1"></i> Add Value</button>
 
+            <?php elseif($is_history): ?>
+                <div class="form-group">
+                    <label>Section Title</label>
+                    <input type="text" name="title" class="form-control" value="<?php echo htmlspecialchars($section['title'] ?? ''); ?>">
+                </div>
+                <label style="font-size:13px; font-weight:500; color:#374151; margin-bottom:8px; display:block;">History Entries</label>
+                <div id="history_repeater">
+                    <?php $entries = $additional['entries'] ?? [['title'=>'','description'=>'']]; ?>
+                    <?php foreach($entries as $i => $e): ?>
+                    <div class="repeater-item">
+                        <div class="row">
+                            <input type="text" name="hist_title[]" placeholder="Year / Title" value="<?php echo htmlspecialchars($e['title'] ?? ''); ?>">
+                            <textarea name="hist_desc[]" placeholder="Description" rows="2" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;"><?php echo htmlspecialchars($e['description'] ?? ''); ?></textarea>
+                        </div>
+                        <button type="button" class="remove-btn" onclick="this.closest('.repeater-item').remove()">Remove</button>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <button type="button" class="btn-add" onclick="addHistoryRow()"><i class="fas fa-plus mr-1"></i> Add Entry</button>
+
             <?php elseif($sk == 'footer_content'): ?>
                 <?php $fd = $additional; ?>
                 <div class="form-group">
@@ -405,6 +442,20 @@ include '../../includes/sidebar.php';
                 <div class="form-group">
                     <label>Description</label>
                     <textarea name="description" class="form-control" rows="4"><?php echo htmlspecialchars($section['description'] ?? $fd['description'] ?? ''); ?></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Footer Logo</label>
+                    <div class="img-wrap" style="flex-direction: column;">
+                        <div style="display:flex; gap:8px; width:100%;">
+                            <input type="file" name="image" accept="image/*" onchange="previewImg(this, 'pv_footer_logo')" style="flex:1;">
+                            <input type="text" name="image_url" placeholder="Or paste image URL..." value="<?php echo (strpos($section['image_path'] ?? '', 'http') === 0) ? htmlspecialchars($section['image_path']) : ''; ?>" class="form-control" style="flex:1;">
+                        </div>
+                        <?php if($section['image_path']): ?>
+                        <img src="<?php echo (strpos($section['image_path'], 'http') === 0) ? $section['image_path'] : ('../../' . $section['image_path']); ?>" class="current-image" id="pv_footer_logo" style="margin-top:8px;">
+                        <?php else: ?>
+                        <img class="current-image" id="pv_footer_logo" style="display:none; margin-top:8px;">
+                        <?php endif; ?>
+                    </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
                     <div class="form-group"><label>Completed Projects</label><input type="text" name="stat_projects" class="form-control" value="<?php echo htmlspecialchars($fd['stats']['completed_projects'] ?? '150+'); ?>"></div>
@@ -425,11 +476,16 @@ include '../../includes/sidebar.php';
                 <button type="button" class="btn-add" onclick="addFooterLinkRow()" style="margin-bottom:16px;"><i class="fas fa-plus mr-1"></i> Add Link</button>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+                    <div class="form-group"><label>Address</label><input type="text" name="fc_address" class="form-control" value="<?php echo htmlspecialchars($fd['address'] ?? ''); ?>"></div>
                     <div class="form-group"><label>Location</label><input type="text" name="fc_location" class="form-control" value="<?php echo htmlspecialchars($fd['contact']['location'] ?? 'Kigali'); ?>"></div>
                     <div class="form-group"><label>Country</label><input type="text" name="fc_country" class="form-control" value="<?php echo htmlspecialchars($fd['contact']['country'] ?? 'Rwanda'); ?>"></div>
                     <div class="form-group"><label>Phone</label><input type="text" name="fc_phone" class="form-control" value="<?php echo htmlspecialchars($fd['contact']['phone'] ?? '+250-788-316-664'); ?>"></div>
                     <div class="form-group"><label>Email</label><input type="text" name="fc_email" class="form-control" value="<?php echo htmlspecialchars($fd['contact']['email'] ?? 'cyusa@cyusaconstruction.com'); ?>"></div>
                     <div class="form-group"><label>Website</label><input type="text" name="fc_website" class="form-control" value="<?php echo htmlspecialchars($fd['contact']['website'] ?? 'www.cyusaconstruction.com'); ?>"></div>
+                </div>
+                <div class="form-group">
+                    <label>Copyright Text</label>
+                    <input type="text" name="footer_copyright" class="form-control" value="<?php echo htmlspecialchars($fd['copyright'] ?? 'All Rights Reserved.'); ?>">
                 </div>
 
             <?php elseif($is_contact_info): ?>
@@ -504,7 +560,7 @@ include '../../includes/sidebar.php';
                     </div>
                 </div>
 
-                <?php if(!in_array($sk, ['hero', 'stats', 'about_values', 'contact_info', 'site_social', 'footer_content'])):
+                <?php if(!in_array($sk, ['hero', 'stats', 'about_values', 'contact_info', 'site_social', 'footer_content', 'about_history'])):
                     $sec_imgs = $additional['images'] ?? [];
                 ?>
                 <div class="form-group">
@@ -549,6 +605,25 @@ include '../../includes/sidebar.php';
                     </div>
                     <input type="file" name="hero_gallery[]" accept="image/*" multiple style="width:100%; padding:24px; border:2px dashed #cbd5e1; border-radius:8px; cursor:pointer; background:#f8fafc; text-align:center;">
                     <p style="font-size:12px; color:#94a3b8; margin-top:4px;">Select multiple images for the hero background slideshow. Add captions above for each image.</p>
+                </div>
+                <?php endif; ?>
+
+                <?php if($sk == 'hero'):
+                    $taglines = $additional['taglines'] ?? [''];
+                ?>
+                <div class="form-group" style="margin-top:16px;">
+                    <label>Hero Taglines (rotating text overlay)</label>
+                    <div id="hero_tagline_repeater">
+                        <?php foreach($taglines as $tl): ?>
+                        <div class="repeater-item">
+                            <div style="display:flex;gap:8px;">
+                                <input type="text" name="hero_tagline[]" placeholder="Tagline text" value="<?php echo htmlspecialchars($tl); ?>" class="form-control">
+                                <button type="button" class="remove-btn" onclick="this.closest('.repeater-item').remove()">Remove</button>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <button type="button" class="btn-add" onclick="addHeroTaglineRow()"><i class="fas fa-plus mr-1"></i> Add Tagline</button>
                 </div>
                 <?php endif; ?>
             <?php endif; ?>
@@ -644,6 +719,20 @@ function addFooterLinkRow() {
     const c = document.getElementById('footer_links_repeater');
     const d = document.createElement('div'); d.className = 'repeater-item';
     d.innerHTML = `<div class="row"><input type="text" name="fl_title[]" placeholder="Title"><input type="text" name="fl_url[]" placeholder="URL" value="#"></div><button type="button" class="remove-btn" onclick="this.closest('.repeater-item').remove()">Remove</button>`;
+    c.appendChild(d);
+}
+
+function addHistoryRow() {
+    const c = document.getElementById('history_repeater');
+    const d = document.createElement('div'); d.className = 'repeater-item';
+    d.innerHTML = `<div class="row"><input type="text" name="hist_title[]" placeholder="Year / Title"><textarea name="hist_desc[]" placeholder="Description" rows="2" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;"></textarea></div><button type="button" class="remove-btn" onclick="this.closest('.repeater-item').remove()">Remove</button>`;
+    c.appendChild(d);
+}
+
+function addHeroTaglineRow() {
+    const c = document.getElementById('hero_tagline_repeater');
+    const d = document.createElement('div'); d.className = 'repeater-item';
+    d.innerHTML = `<div style="display:flex;gap:8px;"><input type="text" name="hero_tagline[]" placeholder="Tagline text" class="form-control"><button type="button" class="remove-btn" onclick="this.closest('.repeater-item').remove()">Remove</button></div>`;
     c.appendChild(d);
 }
 

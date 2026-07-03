@@ -24,7 +24,7 @@ try {
     $project_stats = $stmt->fetch(PDO::FETCH_ASSOC);
     
     // Worker statistics
-    $query = "SELECT COUNT(*) as total_workers FROM users WHERE role = 'worker' AND status = 'active'";
+    $query = "SELECT COUNT(*) as total_workers FROM users WHERE " . staffRoleFilter('') . " AND status = 'active'";
     $stmt = $db->query($query);
     $total_workers = $stmt->fetch(PDO::FETCH_ASSOC)['total_workers'];
     

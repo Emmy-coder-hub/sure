@@ -30,11 +30,19 @@ try {
         low_stock_alert INT DEFAULT 10,
         backup_enabled TINYINT DEFAULT 1,
         maintenance_mode TINYINT DEFAULT 0,
+        brochure_path VARCHAR(500) DEFAULT '',
+        fab_instagram VARCHAR(500) DEFAULT 'https://instagram.com/sureengineering',
+        fab_whatsapp VARCHAR(500) DEFAULT 'https://wa.me/250795457310',
+        fab_phone VARCHAR(500) DEFAULT 'tel:+250795457310',
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     )");
 } catch (PDOException $e) {
     // Table might already exist
 }
+try { $db->exec("ALTER TABLE settings ADD COLUMN brochure_path VARCHAR(500) DEFAULT ''"); } catch (Exception $e) {}
+try { $db->exec("ALTER TABLE settings ADD COLUMN fab_instagram VARCHAR(500) DEFAULT 'https://instagram.com/sureengineering'"); } catch (Exception $e) {}
+try { $db->exec("ALTER TABLE settings ADD COLUMN fab_whatsapp VARCHAR(500) DEFAULT 'https://wa.me/250795457310'"); } catch (Exception $e) {}
+try { $db->exec("ALTER TABLE settings ADD COLUMN fab_phone VARCHAR(500) DEFAULT 'tel:+250795457310'"); } catch (Exception $e) {}
 
 // Get current settings
 $settings = [];
@@ -62,8 +70,8 @@ if ($stmt->rowCount() > 0) {
     ];
     
     // Insert default settings - FIXED: proper named placeholders
-    $insert = "INSERT INTO settings (company_name, company_email, company_phone, company_address, company_logo, currency, timezone, date_format, notification_email, low_stock_alert, backup_enabled, maintenance_mode) 
-               VALUES (:company_name, :company_email, :company_phone, :company_address, :company_logo, :currency, :timezone, :date_format, :notification_email, :low_stock_alert, :backup_enabled, :maintenance_mode)";
+    $insert = "INSERT INTO settings (company_name, company_email, company_phone, company_address, company_logo, currency, timezone, date_format, notification_email, low_stock_alert, backup_enabled, maintenance_mode, brochure_path, fab_instagram, fab_whatsapp, fab_phone) 
+               VALUES (:company_name, :company_email, :company_phone, :company_address, :company_logo, :currency, :timezone, :date_format, :notification_email, :low_stock_alert, :backup_enabled, :maintenance_mode, :brochure_path, :fab_instagram, :fab_whatsapp, :fab_phone)";
     $stmt = $db->prepare($insert);
     $stmt->execute([
         ':company_name' => $default_settings['company_name'],
@@ -77,10 +85,19 @@ if ($stmt->rowCount() > 0) {
         ':notification_email' => $default_settings['notification_email'],
         ':low_stock_alert' => $default_settings['low_stock_alert'],
         ':backup_enabled' => $default_settings['backup_enabled'],
-        ':maintenance_mode' => $default_settings['maintenance_mode']
+        ':maintenance_mode' => $default_settings['maintenance_mode'],
+        ':brochure_path' => '',
+        ':fab_instagram' => 'https://instagram.com/sureengineering',
+        ':fab_whatsapp' => 'https://wa.me/250795457310',
+        ':fab_phone' => 'tel:+250795457310'
     ]);
     
-    $settings = $default_settings;
+    $settings = array_merge($default_settings, [
+        'brochure_path' => '',
+        'fab_instagram' => 'https://instagram.com/sureengineering',
+        'fab_whatsapp' => 'https://wa.me/250795457310',
+        'fab_phone' => 'tel:+250795457310'
+    ]);
 }
 
 // Handle General Settings Update
@@ -98,7 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_general'])) {
     } else {
         $query = "UPDATE settings SET company_name=:company_name, company_email=:company_email, 
                   company_phone=:company_phone, company_address=:company_address, currency=:currency, 
-                  timezone=:timezone, date_format=:date_format WHERE id=1";
+                  timezone=:timezone, date_format=:date_format, fab_instagram=:fab_instagram, fab_whatsapp=:fab_whatsapp, fab_phone=:fab_phone WHERE id=1";
         $stmt = $db->prepare($query);
         $stmt->bindParam(":company_name", $company_name);
         $stmt->bindParam(":company_email", $company_email);
@@ -107,6 +124,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_general'])) {
         $stmt->bindParam(":currency", $currency);
         $stmt->bindParam(":timezone", $timezone);
         $stmt->bindParam(":date_format", $date_format);
+        $fab_instagram = trim($_POST['fab_instagram'] ?? '');
+        $fab_whatsapp = trim($_POST['fab_whatsapp'] ?? '');
+        $fab_phone = trim($_POST['fab_phone'] ?? '');
+        $stmt->bindParam(":fab_instagram", $fab_instagram);
+        $stmt->bindParam(":fab_whatsapp", $fab_whatsapp);
+        $stmt->bindParam(":fab_phone", $fab_phone);
         
         if ($stmt->execute()) {
             $success = "General settings updated successfully!";
@@ -203,15 +226,43 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['upload_logo'])) {
             }
         }
     } else {
-        $error = "Please select a file to upload";
+        $error = "Failed to upload file";
     }
+}
+
+// Handle Brochure Upload & FAB URLs
+if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['update_brochure_fab'])) {
+    $fab_instagram = trim($_POST['fab_instagram'] ?? '');
+    $fab_whatsapp = trim($_POST['fab_whatsapp'] ?? '');
+    $fab_phone = trim($_POST['fab_phone'] ?? '');
+    
+    $brochure_path = $settings['brochure_path'] ?? '';
+    if (!empty($_FILES['brochure_file']['name']) && $_FILES['brochure_file']['error'] == 0) {
+        $ext = strtolower(pathinfo($_FILES['brochure_file']['name'], PATHINFO_EXTENSION));
+        if ($ext == 'pdf') {
+            $bfn = 'brochure_' . time() . '.pdf';
+            $bu = '../../uploads/brochure/';
+            if (!is_dir($bu)) mkdir($bu, 0777, true);
+            if (move_uploaded_file($_FILES['brochure_file']['tmp_name'], $bu . $bfn)) {
+                $brochure_path = 'uploads/brochure/' . $bfn;
+            }
+        }
+    }
+    
+    $query = "UPDATE settings SET brochure_path=?, fab_instagram=?, fab_whatsapp=?, fab_phone=? WHERE id=1";
+    $stmt = $db->prepare($query);
+    $stmt->execute([$brochure_path, $fab_instagram, $fab_whatsapp, $fab_phone]);
+    $success = "Brochure & FAB URLs updated successfully!";
+    $stmt = $db->prepare("SELECT * FROM settings WHERE id=1");
+    $stmt->execute();
+    $settings = $stmt->fetch(PDO::FETCH_ASSOC);
 }
 
 // Handle Backup Database
 if (isset($_GET['backup'])) {
     $filename = 'backup_' . date('Y-m-d_H-i-s') . '.sql';
     
-    $backup_content = "-- Database Backup\n-- Date: " . date('Y-m-d H:i:s') . "\n-- Generated by Sure Engineering System\n\n";
+    $backup_content = "-- Database Backup\n-- Date: " . date('Y-m-d H:i:s') . "\n-- Generated by Sure Engineering Group Ltd System\n\n";
     $backup_content .= "SET FOREIGN_KEY_CHECKS=0;\n\n";
     
     // Get all tables
@@ -367,6 +418,39 @@ include '../../includes/sidebar.php';
                     </button>
                 </form>
             </div>
+        </div>
+
+        <!-- Company Brochure & FAB URLs -->
+        <div class="bg-white rounded-xl border border-gray-200 p-6 mt-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Company Brochure &amp; FAB URLs</h3>
+            <form method="POST" enctype="multipart/form-data" class="space-y-4">
+                <div class="form-group">
+                    <label>Company Brochure (PDF)</label>
+                    <input type="file" name="brochure_file" accept=".pdf" class="form-control">
+                    <?php if(!empty($settings['brochure_path'])): ?>
+                    <div style="margin-top:6px;"><a href="../../<?php echo $settings['brochure_path']; ?>" target="_blank" style="color:#0f2b4a;font-size:13px;"><i class="fas fa-file-pdf mr-1"></i> Current brochure</a></div>
+                    <?php endif; ?>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;">
+                    <div class="form-group">
+                        <label>FAB Instagram URL</label>
+                        <input type="text" name="fab_instagram" class="form-control" value="<?php echo htmlspecialchars($settings['fab_instagram'] ?? 'https://instagram.com/sureengineering'); ?>">
+                    </div>
+                    <div class="form-group">
+                        <label>FAB WhatsApp URL</label>
+                        <input type="text" name="fab_whatsapp" class="form-control" value="<?php echo htmlspecialchars($settings['fab_whatsapp'] ?? 'https://wa.me/250795457310'); ?>">
+                    </div>
+                    <div class="form-group">
+                        <label>FAB Phone URL</label>
+                        <input type="text" name="fab_phone" class="form-control" value="<?php echo htmlspecialchars($settings['fab_phone'] ?? 'tel:+250795457310'); ?>">
+                    </div>
+                </div>
+                <div class="flex justify-end pt-4">
+                    <button type="submit" name="update_brochure_fab" class="bg-gradient-to-r from-[#0f2b4a] to-[#1a3f5c] text-white px-6 py-2 rounded-lg text-sm font-medium hover:from-[#0a1f38] hover:to-[#0f2b4a] transition shadow-md">
+                        <i class="fas fa-save mr-2"></i> Save Changes
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 

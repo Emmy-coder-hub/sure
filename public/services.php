@@ -84,12 +84,16 @@ $services_bg = img($services_hero['image_path'] ?? '');
 <?php endif; ?>
 
 <!-- CTA -->
+<?php $cta_title = $services_intro['button_text'] ?? 'Need a Construction Service?'; ?>
+<?php $cta_desc = $services_intro['button_link'] ?? 'Contact us today for a free consultation and quote.'; ?>
+<?php if(!empty($cta_title)): ?>
 <section class="py-20" style="background: #0f172a;">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center fade-up">
-        <h2 class="text-3xl sm:text-4xl font-bold text-white mb-4">Need a Construction Service?</h2>
-        <p class="text-gray-400 text-lg mb-8">Contact us today for a free consultation and quote.</p>
+        <h2 class="text-3xl sm:text-4xl font-bold text-white mb-4"><?php echo text($cta_title); ?></h2>
+        <p class="text-gray-400 text-lg mb-8"><?php echo text($cta_desc); ?></p>
         <a href="contact.php" class="btn-primary-custom">Get a Quote <i class="fas fa-arrow-right ml-2"></i></a>
     </div>
 </section>
+<?php endif; ?>
 
 <?php require_once 'footer.php'; ?>

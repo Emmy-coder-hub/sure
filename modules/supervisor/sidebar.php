@@ -26,7 +26,7 @@ if (isset($_SESSION['user_id'])) {
                 <div class="w-14 h-14 bg-gradient-to-br from-[#0f2b4a] to-[#1a3f5c] rounded-xl flex items-center justify-center mx-auto logo-icon shadow-md">
                     <i class="fas fa-hard-hat text-white text-xl"></i>
                 </div>
-                <h2 class="text-gray-800 font-bold text-lg mt-3 logo-text">Sure Engineering</h2>
+                <h2 class="text-gray-800 font-bold text-lg mt-3 logo-text">Sure Engineering Group Ltd</h2>
                 <p class="text-gray-400 text-xs mt-1 logo-sub">Supervisor Portal</p>
             </div>
         </div>

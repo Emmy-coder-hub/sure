@@ -108,7 +108,7 @@ if ($report_type == 'workers') {
               LEFT JOIN workers w ON w.user_id = u.id
               LEFT JOIN attendance a ON a.user_id = u.id AND a.date BETWEEN :from5 AND :to5
               LEFT JOIN tasks t ON t.assigned_to = u.id AND t.created_at BETWEEN :from6 AND :to6
-              WHERE u.role = 'worker'
+              WHERE " . staffRoleFilter('u') . "
               GROUP BY u.id
               ORDER BY u.full_name ASC";
     $stmt = $db->prepare($query);

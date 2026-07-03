@@ -98,7 +98,7 @@ $material_total = $db->query("SELECT COALESCE(SUM(quantity * unit_price), 0) FRO
 $material_count = $db->query("SELECT COUNT(*) FROM materials")->fetchColumn();
 
 // 3. Salary from attendance (daily_rate * days)
-$salary_total = $db->query("SELECT COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN w.daily_rate WHEN a.status = 'half_day' THEN w.daily_rate * 0.5 ELSE 0 END), 0) FROM attendance a JOIN workers w ON w.user_id = a.user_id WHERE a.status IN ('present','late','half_day')")->fetchColumn();
+$salary_total = $db->query("SELECT COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN COALESCE(a.daily_rate, w.daily_rate, 0) WHEN a.status = 'half_day' THEN COALESCE(a.daily_rate, w.daily_rate, 0) * 0.5 ELSE 0 END), 0) FROM attendance a LEFT JOIN workers w ON w.user_id = a.user_id WHERE a.status IN ('present','late','half_day')")->fetchColumn();
 $salary_count = $db->query("SELECT COUNT(DISTINCT a.user_id) FROM attendance a WHERE a.status IN ('present','late','half_day')")->fetchColumn();
 
 // 4. All expenses by source type
@@ -116,7 +116,7 @@ $project_finance = $db->query("
     SELECT p.id, p.project_name, p.budget, p.status,
            COALESCE((SELECT SUM(amount) FROM income WHERE project_id = p.id), 0) as income,
            COALESCE((SELECT SUM(amount) FROM expenses WHERE project_id = p.id AND status != 'cancelled'), 0) as expenses,
-           COALESCE((SELECT COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN w.daily_rate WHEN a.status = 'half_day' THEN w.daily_rate * 0.5 ELSE 0 END), 0) FROM attendance a JOIN workers w ON w.user_id = a.user_id), 0) as salary
+           COALESCE((SELECT COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN COALESCE(a.daily_rate, w.daily_rate, 0) WHEN a.status = 'half_day' THEN COALESCE(a.daily_rate, w.daily_rate, 0) * 0.5 ELSE 0 END), 0) FROM attendance a LEFT JOIN workers w ON w.user_id = a.user_id), 0) as salary
     FROM projects p
     GROUP BY p.id
     ORDER BY p.created_at DESC
@@ -140,7 +140,7 @@ $monthly_data = $db->query("
     LEFT JOIN (SELECT DATE_FORMAT(income_date, '%Y-%m') as month, SUM(amount) as total_income FROM income GROUP BY month) inc ON m.month = inc.month
     LEFT JOIN (SELECT DATE_FORMAT(expense_date, '%Y-%m') as month, SUM(amount) as total_expense FROM expenses WHERE status != 'cancelled' GROUP BY month) exp ON m.month = exp.month
     LEFT JOIN (SELECT DATE_FORMAT(created_at, '%Y-%m') as month, SUM(quantity * unit_price) as total_material FROM materials GROUP BY month) mat ON m.month = mat.month
-    LEFT JOIN (SELECT DATE_FORMAT(date, '%Y-%m') as month, SUM(CASE WHEN a.status IN ('present','late') THEN w.daily_rate WHEN a.status = 'half_day' THEN w.daily_rate * 0.5 ELSE 0 END) as total_salary FROM attendance a JOIN workers w ON w.user_id = a.user_id WHERE a.status IN ('present','late','half_day') GROUP BY month) sal ON m.month = sal.month
+    LEFT JOIN (SELECT DATE_FORMAT(date, '%Y-%m') as month, SUM(CASE WHEN a.status IN ('present','late') THEN COALESCE(a.daily_rate, w.daily_rate, 0) WHEN a.status = 'half_day' THEN COALESCE(a.daily_rate, w.daily_rate, 0) * 0.5 ELSE 0 END) as total_salary FROM attendance a LEFT JOIN workers w ON w.user_id = a.user_id WHERE a.status IN ('present','late','half_day') GROUP BY month) sal ON m.month = sal.month
     ORDER BY m.month ASC
 ")->fetchAll(PDO::FETCH_ASSOC);
 

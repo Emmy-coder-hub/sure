@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $page_title ?? 'Sure Engineering'; ?> | Sure Engineering</title>
+    <title><?php echo $page_title ?? 'Sure Engineering Group Ltd'; ?> | Sure Engineering Group Ltd</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -14,7 +14,7 @@
 
         /* Top Bar */
         .top-bar {
-            background: #0a0f1a;
+            background: #065f46;
             color: #94a3b8;
             font-size: 13px;
             padding: 8px 0;
@@ -27,13 +27,13 @@
         .navbar {
             position: fixed; top: 0; left: 0; right: 0; z-index: 100;
             transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-            background: rgba(10, 15, 26, 0.97);
+            background: rgba(5, 150, 105, 0.95);
             backdrop-filter: blur(16px);
             box-shadow: 0 4px 30px rgba(0,0,0,0.35);
             padding: 0;
         }
         .navbar.scrolled {
-            background: rgba(10, 15, 26, 0.97);
+            background: rgba(5, 150, 105, 0.95);
             backdrop-filter: blur(16px);
             box-shadow: 0 4px 30px rgba(0,0,0,0.35);
         }
@@ -110,7 +110,7 @@
 
         /* Get A Quote button */
         .btn-quote {
-            background: linear-gradient(135deg, #d4a843, #c49a3a);
+            background: linear-gradient(135deg, #22c55e, #16a34a);
             color: #0a0f1a !important;
             padding: 10px 22px !important;
             border-radius: 50px !important;
@@ -122,7 +122,7 @@
         .btn-quote:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 25px rgba(212,168,67,0.4);
-            background: linear-gradient(135deg, #e0b44e, #d4a843) !important;
+            background: linear-gradient(135deg, #e0b44e, #22c55e) !important;
         }
 
         /* Hero */
@@ -155,7 +155,7 @@
             padding: 140px 0 80px;
         }
         .hero-subtitle {
-            color: #d4a843;
+            color: #22c55e;
             font-size: 14px;
             font-weight: 600;
             text-transform: uppercase;
@@ -178,7 +178,7 @@
             animation: heroReveal 0.7s ease forwards;
             animation-delay: 0.4s;
         }
-        .hero-title span { color: #d4a843; }
+        .hero-title span { color: #22c55e; }
         .hero-desc {
             font-size: 18px;
             color: rgba(255,255,255,0.65);
@@ -216,15 +216,15 @@
             border: 1px solid rgba(255,255,255,0.1);
         }
         .hero-dot.active {
-            background: #d4a843;
+            background: #22c55e;
             width: 28px; border-radius: 6px;
-            border-color: #d4a843;
+            border-color: #22c55e;
         }
 
         /* General */
         .section-padding { padding: 100px 0; }
         .section-label {
-            color: #d4a843;
+            color: #22c55e;
             font-size: 13px;
             font-weight: 600;
             text-transform: uppercase;
@@ -250,7 +250,7 @@
         .section-subtitle.light { color: rgba(255,255,255,0.6); }
 
         .btn-primary-custom {
-            background: linear-gradient(135deg, #d4a843, #c49a3a);
+            background: linear-gradient(135deg, #22c55e, #16a34a);
             color: #0a0f1a;
             padding: 14px 32px;
             border-radius: 50px;
@@ -277,8 +277,8 @@
             text-decoration: none;
         }
         .btn-outline-custom:hover {
-            border-color: #d4a843;
-            color: #d4a843;
+            border-color: #22c55e;
+            color: #22c55e;
             transform: translateY(-2px);
         }
 
@@ -294,7 +294,7 @@
         .service-card:hover {
             transform: translateY(-8px);
             box-shadow: 0 20px 50px rgba(0,0,0,0.08);
-            border-color: #d4a843;
+            border-color: #22c55e;
         }
         .service-icon {
             width: 60px; height: 60px;
@@ -302,12 +302,12 @@
             border-radius: 14px;
             display: flex; align-items: center; justify-content: center;
             font-size: 24px;
-            color: #d4a843;
+            color: #22c55e;
             margin-bottom: 20px;
             transition: all 0.3s ease;
         }
         .service-card:hover .service-icon {
-            background: #d4a843;
+            background: #22c55e;
             color: #fff;
         }
 
@@ -315,7 +315,7 @@
         /* Team Cards */
         .team-card {
             background: #fff; border-radius: 16px; text-align: center;
-            border: 1px solid #eef0f2; transition: all 0.35s ease;
+            border: 1px solid #22c55e; transition: all 0.35s ease;
         }
         .team-card:hover {
             transform: translateY(-6px);
@@ -323,13 +323,13 @@
         }
         .team-card .team-img {
             width: 120px; height: 120px; border-radius: 50%; object-fit: cover;
-            margin: 0 auto; border: 4px solid #d4a843; box-shadow: 0 4px 15px rgba(212,168,67,0.25);
+            margin: 0 auto; border: 4px solid #22c55e; box-shadow: 0 4px 15px rgba(34,197,94,0.25);
             transition: transform 0.5s ease;
         }
         .team-card:hover .team-img { transform: scale(1.08); }
         .team-card .team-img-placeholder {
             width: 120px; height: 120px; border-radius: 50%; object-fit: cover;
-            margin: 0 auto; border: 4px solid #d4a843;
+            margin: 0 auto; border: 4px solid #22c55e;
             background: #f1f5f9; display: flex; align-items: center; justify-content: center;
             transition: transform 0.5s ease;
         }
@@ -359,7 +359,7 @@
         }
         .project-tag {
             position: absolute; top: 12px; left: 12px;
-            background: #d4a843;
+            background: #22c55e;
             color: #fff;
             font-size: 10px;
             font-weight: 700;
@@ -372,14 +372,14 @@
 
         /* Stat Item */
         .stat-number {
-            font-size: clamp(40px, 5vw, 64px);
-            font-weight: 900;
-            color: #d4a843;
-            line-height: 1;
+            font-size: clamp(24px, 3vw, 36px);
+            font-weight: 700;
+            color: #22c55e;
+            line-height: 1.1;
         }
         .stat-label {
-            font-size: 14px;
-            color: rgba(255,255,255,0.6);
+            font-size: 11px;
+            color: #000;
             text-transform: uppercase;
             letter-spacing: 1px;
             font-weight: 500;
@@ -545,7 +545,7 @@
             transform: scale(1.12);
         }
         .shimmer-text {
-            background: linear-gradient(90deg, #d4a843 0%, #f5d78e 50%, #d4a843 100%);
+            background: linear-gradient(90deg, #22c55e 0%, #f5d78e 50%, #22c55e 100%);
             background-size: 200% auto;
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -592,7 +592,7 @@
             .nav-links.mobile-open > li { flex-shrink: 0; }
             .nav-links.mobile-open > li > a { padding: 10px 16px; font-size: 14px; background: #0f1a2e; border-radius: 8px; }
             .nav-links.mobile-open > li > a:hover { background: #1a2740; }
-            .nav-links.mobile-open .btn-quote { margin: 4px 0; padding: 10px 16px !important; font-size: 13px !important; text-align: center; background: linear-gradient(135deg, #d4a843, #c49a3a) !important; color: #0a0f1a !important; border-radius: 8px; }
+            .nav-links.mobile-open .btn-quote { margin: 4px 0; padding: 10px 16px !important; font-size: 13px !important; text-align: center; background: linear-gradient(135deg, #22c55e, #16a34a) !important; color: #0a0f1a !important; border-radius: 8px; }
             .sub-nav { display: none; }
             body.menu-open { overflow: hidden; }
         }
@@ -604,7 +604,7 @@
             .hero-title { font-size: clamp(28px, 10vw, 36px); }
             .hero-desc { font-size: 15px; }
             .section-title { font-size: clamp(22px, 8vw, 28px); }
-            .stat-number { font-size: clamp(32px, 12vw, 40px); }
+            .stat-number { font-size: clamp(20px, 10vw, 28px); }
             .service-card { padding: 24px 16px; }
         }
 
@@ -690,7 +690,7 @@
             background: rgba(255,255,255,0.45); cursor: pointer;
             transition: all 0.3s ease;
         }
-        .img-carousel .carousel-dots span.active { background: #d4a843; width: 22px; border-radius: 4px; }
+        .img-carousel .carousel-dots span.active { background: #22c55e; width: 22px; border-radius: 4px; }
         .img-carousel .carousel-dots span:hover { background: rgba(255,255,255,0.8); }
     </style>
 </head>
@@ -698,8 +698,8 @@
 
 <!-- Page Loader -->
 <div id="pageLoader" style="position:fixed; inset:0; z-index:99999; background:#0a0f1a; display:flex; flex-direction:column; align-items:center; justify-content:center; transition:opacity 0.5s, visibility 0.5s;">
-    <div style="width:60px; height:60px; border:4px solid rgba(212,168,67,0.15); border-top-color:#d4a843; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
-    <div id="loaderPercent" style="margin-top:24px; color:#d4a843; font-size:36px; font-weight:800; font-family:Inter,sans-serif;">0%</div>
+    <div style="width:60px; height:60px; border:4px solid rgba(212,168,67,0.15); border-top-color:#22c55e; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
+    <div id="loaderPercent" style="margin-top:24px; color:#22c55e; font-size:36px; font-weight:800; font-family:Inter,sans-serif;">0%</div>
     <div style="margin-top:8px; color:#64748b; font-size:12px; letter-spacing:2px; text-transform:uppercase;">Loading</div>
 </div>
 
@@ -707,7 +707,14 @@
 <div class="top-bar">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
         <div class="flex items-center gap-4">
+            <?php $top_socials = $social_links['links'] ?? []; ?>
+            <?php if(!empty($top_socials)): ?>
+                <?php foreach(array_slice($top_socials, 0, 5) as $ts): ?>
+                <a href="<?php echo text($ts['url'] ?? '#'); ?>" target="_blank"><i class="<?php echo text($ts['icon'] ?? 'fab fa-globe'); ?>"></i></a>
+                <?php endforeach; ?>
+            <?php else: ?>
             <a href="https://x.com" target="_blank"><i class="fab fa-x-twitter"></i></a>
+            <?php endif; ?>
         </div>
     </div>
 </div>
@@ -716,12 +723,12 @@
 <nav class="navbar" id="navbar">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 navbar-inner">
         <a href="home.php" class="flex items-center gap-3 no-underline">
-            <div class="w-10 h-10 bg-[#d4a843] rounded-lg flex items-center justify-center">
+            <div class="w-10 h-10 bg-[#22c55e] rounded-lg flex items-center justify-center">
                 <i class="fas fa-hard-hat text-[#0a0f1a] text-lg"></i>
             </div>
             <div>
                 <span class="text-white font-bold text-lg leading-none block" style="letter-spacing: -0.5px;">SURE</span>
-                <span class="text-[#d4a843] text-[10px] font-semibold uppercase tracking-widest block">Engineering</span>
+                <span class="text-[#22c55e] text-[10px] font-semibold uppercase tracking-widest block">Engineering</span>
             </div>
         </a>
 
@@ -729,7 +736,7 @@
             <button class="mobile-close" onclick="closeMobileMenu()">&times;</button>
             <li><a href="home.php" class="<?php echo $current_page == 'home.php' ? 'active' : ''; ?>">Home</a></li>
             <li>
-                <a href="#">Company <i class="fas fa-chevron-down"></i></a>
+                <a href="#">About Us <i class="fas fa-chevron-down"></i></a>
                 <div class="dropdown-menu">
                     <a href="about.php">About us</a>
                     <a href="about.php?section=history">Our History</a>
@@ -761,11 +768,11 @@
 <!-- Horizontal Nav -->
 <div class="sub-nav" style="background: #0a0f1a; border-bottom: 1px solid rgba(255,255,255,0.05); overflow-x: auto;">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1" style="white-space: nowrap;">
-        <a href="home.php" class="<?php echo $current_page == 'home.php' ? 'active' : ''; ?>" style="display:inline-block; padding:12px 20px; color:<?php echo $current_page == 'home.php' ? '#d4a843' : '#94a3b8'; ?>; font-size:13px; font-weight:500; text-decoration:none; border-bottom:2px solid <?php echo $current_page == 'home.php' ? '#d4a843' : 'transparent'; ?>; transition:all 0.3s;">Home</a>
-        <a href="about.php" class="<?php echo $current_page == 'about.php' ? 'active' : ''; ?>" style="display:inline-block; padding:12px 20px; color:<?php echo $current_page == 'about.php' ? '#d4a843' : '#94a3b8'; ?>; font-size:13px; font-weight:500; text-decoration:none; border-bottom:2px solid <?php echo $current_page == 'about.php' ? '#d4a843' : 'transparent'; ?>; transition:all 0.3s;">Company</a>
-        <a href="projects.php" class="<?php echo $current_page == 'projects.php' ? 'active' : ''; ?>" style="display:inline-block; padding:12px 20px; color:<?php echo $current_page == 'projects.php' ? '#d4a843' : '#94a3b8'; ?>; font-size:13px; font-weight:500; text-decoration:none; border-bottom:2px solid <?php echo $current_page == 'projects.php' ? '#d4a843' : 'transparent'; ?>; transition:all 0.3s;">Projects</a>
-        <a href="services.php" class="<?php echo $current_page == 'services.php' ? 'active' : ''; ?>" style="display:inline-block; padding:12px 20px; color:<?php echo $current_page == 'services.php' ? '#d4a843' : '#94a3b8'; ?>; font-size:13px; font-weight:500; text-decoration:none; border-bottom:2px solid <?php echo $current_page == 'services.php' ? '#d4a843' : 'transparent'; ?>; transition:all 0.3s;">Services</a>
+        <a href="home.php" class="<?php echo $current_page == 'home.php' ? 'active' : ''; ?>" style="display:inline-block; padding:12px 20px; color:<?php echo $current_page == 'home.php' ? '#22c55e' : '#94a3b8'; ?>; font-size:13px; font-weight:500; text-decoration:none; border-bottom:2px solid <?php echo $current_page == 'home.php' ? '#22c55e' : 'transparent'; ?>; transition:all 0.3s;">Home</a>
+        <a href="about.php" class="<?php echo $current_page == 'about.php' ? 'active' : ''; ?>" style="display:inline-block; padding:12px 20px; color:<?php echo $current_page == 'about.php' ? '#22c55e' : '#94a3b8'; ?>; font-size:13px; font-weight:500; text-decoration:none; border-bottom:2px solid <?php echo $current_page == 'about.php' ? '#22c55e' : 'transparent'; ?>; transition:all 0.3s;">About Us</a>
+        <a href="projects.php" class="<?php echo $current_page == 'projects.php' ? 'active' : ''; ?>" style="display:inline-block; padding:12px 20px; color:<?php echo $current_page == 'projects.php' ? '#22c55e' : '#94a3b8'; ?>; font-size:13px; font-weight:500; text-decoration:none; border-bottom:2px solid <?php echo $current_page == 'projects.php' ? '#22c55e' : 'transparent'; ?>; transition:all 0.3s;">Projects</a>
+        <a href="services.php" class="<?php echo $current_page == 'services.php' ? 'active' : ''; ?>" style="display:inline-block; padding:12px 20px; color:<?php echo $current_page == 'services.php' ? '#22c55e' : '#94a3b8'; ?>; font-size:13px; font-weight:500; text-decoration:none; border-bottom:2px solid <?php echo $current_page == 'services.php' ? '#22c55e' : 'transparent'; ?>; transition:all 0.3s;">Services</a>
         <a href="#" style="display:inline-block; padding:12px 20px; color:#94a3b8; font-size:13px; font-weight:500; text-decoration:none; border-bottom:2px solid transparent; transition:all 0.3s;">Blog</a>
-        <a href="contact.php" class="<?php echo $current_page == 'contact.php' ? 'active' : ''; ?>" style="display:inline-block; padding:12px 20px; color:<?php echo $current_page == 'contact.php' ? '#d4a843' : '#94a3b8'; ?>; font-size:13px; font-weight:500; text-decoration:none; border-bottom:2px solid <?php echo $current_page == 'contact.php' ? '#d4a843' : 'transparent'; ?>; transition:all 0.3s;">Contact</a>
+        <a href="contact.php" class="<?php echo $current_page == 'contact.php' ? 'active' : ''; ?>" style="display:inline-block; padding:12px 20px; color:<?php echo $current_page == 'contact.php' ? '#22c55e' : '#94a3b8'; ?>; font-size:13px; font-weight:500; text-decoration:none; border-bottom:2px solid <?php echo $current_page == 'contact.php' ? '#22c55e' : 'transparent'; ?>; transition:all 0.3s;">Contact</a>
     </div>
 </div>

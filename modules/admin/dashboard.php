@@ -33,7 +33,7 @@ try {
     $completed_projects = $db->query("SELECT COUNT(*) FROM projects WHERE status = 'completed'")->fetchColumn();
     
     // Users
-    $total_workers = $db->query("SELECT COUNT(*) FROM users WHERE role = 'worker' AND status = 'active'")->fetchColumn();
+    $total_workers = $db->query("SELECT COUNT(*) FROM users WHERE " . staffRoleFilter('') . " AND status = 'active'")->fetchColumn();
     $total_managers = $db->query("SELECT COUNT(*) FROM users WHERE role = 'manager' AND status = 'active'")->fetchColumn();
     $total_supervisors = $db->query("SELECT COUNT(*) FROM users WHERE role = 'supervisor' AND status = 'active'")->fetchColumn();
     $total_admins = $db->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND status = 'active'")->fetchColumn();
@@ -41,6 +41,11 @@ try {
     
     // Budget
     $total_budget = $db->query("SELECT COALESCE(SUM(budget), 0) FROM projects")->fetchColumn();
+    
+    // Financials
+    $total_expenses = $db->query("SELECT COALESCE(SUM(amount), 0) FROM expenses")->fetchColumn();
+    $total_salary = $db->query("SELECT COALESCE(SUM(total_wage), 0) FROM attendance")->fetchColumn();
+    $total_materials_cost = $db->query("SELECT COALESCE(SUM(unit_price * quantity), 0) FROM materials")->fetchColumn();
     
     // Tasks
     $task_stats = $db->query("SELECT 
@@ -91,7 +96,7 @@ include '../../includes/sidebar.php';
 
 <!-- Top Bar -->
 <div class="top-bar bg-white border-b border-gray-200 px-5 py-3 flex justify-between items-center sticky top-0 z-10">
-    <h1 class="text-lg font-semibold text-gray-800">Admin Dashboard</h1>
+    <h1 class="text-lg font-semibold text-gray-800">Executive Dashboard</h1>
     <div class="flex items-center space-x-4">
         <a href="messages.php" class="relative text-gray-400 hover:text-gray-600 transition">
             <i class="fas fa-envelope text-lg"></i>
@@ -121,7 +126,7 @@ include '../../includes/sidebar.php';
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center">
             <div>
                 <h1 class="text-xl font-semibold mb-1">Welcome back, <?php echo htmlspecialchars($_SESSION['full_name']); ?>!</h1>
-                <p class="text-blue-200 text-sm">Here's what's happening with your construction projects today.</p>
+                <p class="text-blue-200 text-sm">Company-wide overview — projects, finances, and workforce at a glance.</p>
             </div>
             <div class="mt-3 sm:mt-0">
                 <span class="text-blue-200 text-sm bg-white/10 px-3 py-1.5 rounded-full"><i class="far fa-calendar-alt mr-1"></i> <?php echo date('l, F j, Y'); ?></span>
@@ -129,42 +134,35 @@ include '../../includes/sidebar.php';
         </div>
     </div>
 
-    <!-- Company Info -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="stat-card p-4"><p class="text-gray-400 text-xs uppercase">Company</p><p class="font-semibold text-gray-800 text-sm mt-1">Sure Engineering Group Ltd</p></div>
-        <div class="stat-card p-4"><p class="text-gray-400 text-xs uppercase">Owner</p><p class="font-semibold text-gray-800 text-sm mt-1">Shyaka Valens</p></div>
-        <div class="stat-card p-4"><p class="text-gray-400 text-xs uppercase">Phone</p><p class="font-semibold text-gray-800 text-sm mt-1">0788 498 305</p></div>
-        <div class="stat-card p-4"><p class="text-gray-400 text-xs uppercase">Location</p><p class="font-semibold text-gray-800 text-sm mt-1">Kigali - Rwanda</p></div>
-    </div>
-
-    <!-- Stats Cards -->
+    <!-- Executive Stats Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div class="stat-card p-5">
             <div class="flex justify-between items-start">
                 <div><p class="text-gray-400 text-xs uppercase">Total Projects</p><p class="text-2xl font-bold text-gray-800 mt-1" id="totalProjects"><?php echo $total_projects; ?></p></div>
-                <i class="fas fa-building text-gray-300 text-xl"></i>
+                <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center"><i class="fas fa-building text-blue-600"></i></div>
             </div>
-            <div class="flex gap-3 mt-3 text-xs"><span class="text-gray-500">Ongoing: <?php echo $ongoing_projects; ?></span><span class="text-gray-500">Completed: <?php echo $completed_projects; ?></span></div>
+            <div class="flex gap-3 mt-3 text-xs"><span class="text-green-600 font-medium">Ongoing: <?php echo $ongoing_projects; ?></span><span class="text-purple-600 font-medium">Completed: <?php echo $completed_projects; ?></span></div>
         </div>
         <div class="stat-card p-5">
             <div class="flex justify-between items-start">
-                <div><p class="text-gray-400 text-xs uppercase">Total Workers</p><p class="text-2xl font-bold text-gray-800 mt-1"><?php echo $total_workers; ?></p></div>
-                <i class="fas fa-users text-gray-300 text-xl"></i>
+                <div><p class="text-gray-400 text-xs uppercase">Staff</p><p class="text-2xl font-bold text-gray-800 mt-1"><?php echo $total_users; ?></p></div>
+                <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center"><i class="fas fa-users text-green-600"></i></div>
             </div>
-            <div class="flex gap-3 mt-3 text-xs"><span class="text-gray-500">Managers: <?php echo $total_managers; ?></span><span class="text-gray-500">Supervisors: <?php echo $total_supervisors; ?></span></div>
+            <div class="flex gap-3 mt-3 text-xs"><span class="text-gray-500">Workers: <?php echo $total_workers; ?></span><span class="text-gray-500">Managers: <?php echo $total_managers; ?></span><span class="text-gray-500">Sup: <?php echo $total_supervisors; ?></span></div>
         </div>
         <div class="stat-card p-5">
             <div class="flex justify-between items-start">
-                <div><p class="text-gray-400 text-xs uppercase">Total Budget</p><p class="text-2xl font-bold text-gray-800 mt-1"><?php echo number_format($total_budget); ?> RWF</p></div>
-                <i class="fas fa-chart-line text-gray-300 text-xl"></i>
+                <div><p class="text-gray-400 text-xs uppercase">Total Budget</p><p class="text-2xl font-bold text-gray-800 mt-1"><?php echo number_format($total_budget, 0); ?> RWF</p></div>
+                <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center"><i class="fas fa-chart-pie text-purple-600"></i></div>
             </div>
-            <div class="mt-3"><div class="w-full bg-gray-200 rounded-full h-1.5"><div class="bg-gray-600 rounded-full h-1.5" style="width: 65%"></div></div><p class="text-xs text-gray-400 mt-1">Utilization: 65%</p></div>
+            <div class="flex gap-3 mt-3 text-xs"><span class="text-gray-500">Expenses: <?php echo number_format($total_expenses, 0); ?> RWF</span></div>
         </div>
         <div class="stat-card p-5">
             <div class="flex justify-between items-start">
-                <div><p class="text-gray-400 text-xs uppercase">Total Users</p><p class="text-2xl font-bold text-gray-800 mt-1"><?php echo $total_users; ?></p></div>
-                <i class="fas fa-user-circle text-gray-300 text-xl"></i>
+                <div><p class="text-gray-400 text-xs uppercase">Payroll</p><p class="text-2xl font-bold text-gray-800 mt-1"><?php echo number_format($total_salary, 0); ?> RWF</p></div>
+                <div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center"><i class="fas fa-coins text-amber-600"></i></div>
             </div>
+            <div class="flex gap-3 mt-3 text-xs"><span class="text-gray-500">Materials: <?php echo number_format($total_materials_cost, 0); ?> RWF</span></div>
         </div>
     </div>
 
@@ -252,40 +250,12 @@ include '../../includes/sidebar.php';
         </div>
     </div>
 
-    <!-- Recent Services Table -->
-    <div class="stat-card overflow-hidden mt-6">
-        <div class="px-5 py-3 border-b border-gray-100 flex justify-between items-center">
-            <h3 class="font-semibold text-gray-800">Services</h3>
-            <a href="manage_services.php" class="text-xs text-[#0f2b4a] hover:underline">Manage All</a>
-        </div>
-        <div class="overflow-x-auto">
-            <?php $recent_services = $db->query("SELECT * FROM services ORDER BY sort_order ASC LIMIT 5")->fetchAll(PDO::FETCH_ASSOC); ?>
-            <table class="w-full text-sm">
-                <thead><tr class="border-b border-gray-100"><th class="text-left px-5 py-3 text-gray-500 font-medium text-xs">Service</th><th class="text-left px-5 py-3 text-gray-500 font-medium text-xs">Status</th><th class="text-center px-5 py-3 text-gray-500 font-medium text-xs">Actions</th></tr></thead>
-                <tbody>
-                    <?php foreach($recent_services as $rs): ?>
-                    <tr class="border-b border-gray-50 hover:bg-gray-50">
-                        <td class="px-5 py-3"><span class="font-medium text-gray-800 text-sm"><?php echo htmlspecialchars($rs['title']); ?></span></td>
-                        <td class="px-5 py-3"><span class="px-2 py-1 text-xs rounded-full <?php echo $rs['is_active'] ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'; ?>"><?php echo $rs['is_active'] ? 'Active' : 'Hidden'; ?></span></td>
-                        <td class="px-5 py-3 text-center">
-                            <div class="flex items-center justify-center gap-2">
-                                <a href="manage_services.php?edit=<?php echo $rs['id']; ?>" class="text-blue-600 hover:text-blue-800 text-xs" title="Edit"><i class="fas fa-edit"></i></a>
-                                <a href="?delete_service=<?php echo $rs['id']; ?>" onclick="return confirm('Delete this service?')" class="text-red-500 hover:text-red-700 text-xs" title="Delete"><i class="fas fa-trash-alt"></i></a>
-                            </div>
-                        </td>
-                    </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
     <!-- Quick Actions -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
-        <a href="manage_projects.php" class="btn-primary text-white text-center py-2.5 rounded-xl text-sm font-medium shadow-md"><i class="fas fa-plus-circle mr-2"></i> New Project</a>
-        <a href="manage_services.php" class="btn-primary text-white text-center py-2.5 rounded-xl text-sm font-medium shadow-md"><i class="fas fa-plus-circle mr-2"></i> New Service</a>
-        <a href="manage_workers.php" class="btn-primary text-white text-center py-2.5 rounded-xl text-sm font-medium shadow-md"><i class="fas fa-user-plus mr-2"></i> Add Worker</a>
-        <a href="manage_users.php" class="border border-gray-200 text-gray-600 text-center py-2.5 rounded-xl text-sm font-medium hover:bg-gray-50 hover:border-gray-300 transition"><i class="fas fa-user-shield mr-2"></i> Manage Users</a>
+        <a href="manage_projects.php" class="inline-flex items-center justify-center px-4 py-2.5 bg-[#0f2b4a] text-white rounded-xl text-sm font-medium shadow-md hover:bg-[#1a3f5c] transition"><i class="fas fa-plus-circle mr-2"></i> New Project</a>
+        <a href="manage_users.php" class="inline-flex items-center justify-center px-4 py-2.5 bg-[#1e3a5f] text-white rounded-xl text-sm font-medium shadow-md hover:bg-[#2a4a7a] transition"><i class="fas fa-user-plus mr-2"></i> Add User</a>
+        <a href="reports.php" class="inline-flex items-center justify-center px-4 py-2.5 bg-[#475569] text-white rounded-xl text-sm font-medium shadow-md hover:bg-[#64748b] transition"><i class="fas fa-chart-bar mr-2"></i> Reports</a>
+        <a href="settings.php" class="inline-flex items-center justify-center px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50 transition"><i class="fas fa-cog mr-2"></i> Settings</a>
     </div>
 </div>
 

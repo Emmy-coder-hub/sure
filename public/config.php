@@ -124,5 +124,23 @@ $projects_list = $pdo->query("SELECT * FROM projects WHERE is_visible = 1 OR is_
 // Certificates for public display
 $certificates_list = $pdo->query("SELECT * FROM certificates WHERE is_active = 1 ORDER BY sort_order ASC, created_at DESC")->fetchAll(PDO::FETCH_ASSOC);
 
+// Testimonials for public display
+try {
+    $testimonials_list = $pdo->query("SELECT * FROM testimonials WHERE is_active = 1 ORDER BY sort_order ASC, created_at DESC")->fetchAll(PDO::FETCH_ASSOC);
+} catch (Exception $e) {
+    $testimonials_list = [];
+}
+
+// Settings for public display (brochure, FAB links, etc.)
+try {
+    $site_settings = $pdo->query("SELECT * FROM settings WHERE id = 1")->fetch(PDO::FETCH_ASSOC);
+} catch (Exception $e) {
+    $site_settings = [];
+}
+$fab_instagram = $site_settings['fab_instagram'] ?? 'https://instagram.com/sureengineering';
+$fab_whatsapp = $site_settings['fab_whatsapp'] ?? 'https://wa.me/250795457310';
+$fab_phone = $site_settings['fab_phone'] ?? 'tel:+250795457310';
+$brochure_path = $site_settings['brochure_path'] ?? '';
+
 $site_url = 'http://localhost/construction-management-rwanda';
 $current_page = basename($_SERVER['PHP_SELF']);

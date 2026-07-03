@@ -93,6 +93,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             
             if ($stmt->execute()) {
                 $success = $task_id ? "Task updated successfully!" : "Task created successfully!";
+                if (!$task_id && $assigned_to) {
+                    try {
+                        $notif = $db->prepare("INSERT INTO notifications (user_id, title, message, type, link, created_at) VALUES (?, 'Task Assigned', ?, 'info', 'tasks.php', NOW())");
+                        $notif->execute([$assigned_to, "You have been assigned a new task: $task_name"]);
+                    } catch (Exception $e) {}
+                }
             } else {
                 $error = "Failed to save task.";
             }
@@ -102,8 +108,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
 }
 
-// Get projects for dropdown
-$projects = $db->query("SELECT id, project_name FROM projects ORDER BY project_name")->fetchAll(PDO::FETCH_ASSOC);
+// Get projects for dropdown (filter by manager if applicable)
+if (!empty($_SESSION['managed_by'])) {
+    $stmt = $db->prepare("SELECT id, project_name FROM projects WHERE manager_id = :mid ORDER BY project_name");
+    $stmt->bindParam(":mid", $_SESSION['managed_by']);
+    $stmt->execute();
+    $projects = $stmt->fetchAll(PDO::FETCH_ASSOC);
+} else {
+    $projects = $db->query("SELECT id, project_name FROM projects ORDER BY project_name")->fetchAll(PDO::FETCH_ASSOC);
+}
 
 // Get workers for dropdown
 $workers = $db->query("SELECT id, full_name FROM users WHERE role IN ('worker', 'supervisor') AND status = 'active' ORDER BY full_name")->fetchAll(PDO::FETCH_ASSOC);
@@ -120,6 +133,9 @@ $query = "SELECT t.*, p.project_name, u.full_name as assigned_to_name, assigned.
           LEFT JOIN users u ON t.assigned_to = u.id
           LEFT JOIN users assigned ON t.assigned_by = assigned.id
           WHERE 1=1";
+if (!empty($_SESSION['managed_by'])) {
+    $query .= " AND p.manager_id = :managed_by";
+}
 if (!empty($search)) {
     $query .= " AND (t.task_name LIKE :search OR t.description LIKE :search)";
 }
@@ -135,6 +151,9 @@ if (!empty($project_filter)) {
 $query .= " ORDER BY t.created_at DESC";
 
 $stmt = $db->prepare($query);
+if (!empty($_SESSION['managed_by'])) {
+    $stmt->bindParam(":managed_by", $_SESSION['managed_by']);
+}
 if (!empty($search)) {
     $search_param = "%$search%";
     $stmt->bindParam(":search", $search_param);

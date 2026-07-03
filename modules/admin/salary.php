@@ -37,10 +37,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
 
                 if ($check_exists->rowCount() > 0) {
                     $stmt = $db->prepare("UPDATE workers SET daily_rate = ? WHERE user_id = ?");
+                    $stmt->execute([$daily_rate_amount, $worker_id]);
                 } else {
                     $stmt = $db->prepare("INSERT INTO workers (user_id, daily_rate, status) VALUES (?, ?, 'active')");
+                    $stmt->execute([$worker_id, $daily_rate_amount]);
                 }
-                $stmt->execute([$daily_rate_amount, $worker_id]);
                 $updated_count++;
             }
             $success = "Daily rate updated for $updated_count worker(s)!";
@@ -61,11 +62,13 @@ if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQU
 
         if ($check->rowCount() > 0) {
             $stmt = $db->prepare("UPDATE workers SET daily_rate = ? WHERE user_id = ?");
+            $ok = $stmt->execute([$daily_rate, $worker_id]);
         } else {
             $stmt = $db->prepare("INSERT INTO workers (user_id, daily_rate, status) VALUES (?, ?, 'active')");
+            $ok = $stmt->execute([$worker_id, $daily_rate]);
         }
 
-        if ($stmt->execute([$daily_rate, $worker_id])) {
+        if ($ok) {
             echo json_encode(['success' => true, 'message' => 'Daily rate updated successfully']);
         } else {
             echo json_encode(['success' => false, 'message' => 'Failed to update daily rate']);
@@ -81,9 +84,9 @@ $view = $_GET['view'] ?? 'summary';
 $date_from = $month . '-01';
 $date_to = date('Y-m-t', strtotime($date_from));
 
-$workers_list = $db->query("SELECT u.id, u.full_name FROM users u WHERE u.role = 'worker' ORDER BY u.full_name")->fetchAll(PDO::FETCH_ASSOC);
+$workers_list = $db->query("SELECT u.id, u.full_name FROM users u WHERE " . staffRoleFilter('u') . " ORDER BY u.full_name")->fetchAll(PDO::FETCH_ASSOC);
 
-// Calculate salary per worker for the period
+// Calculate salary per worker for the period (uses snapshot daily_rate from attendance)
 $query = "SELECT u.id, u.full_name, u.department, u.employee_id,
                  COALESCE(w.daily_rate, 0) as daily_rate,
                  COUNT(a.id) as total_days,
@@ -91,14 +94,15 @@ $query = "SELECT u.id, u.full_name, u.department, u.employee_id,
                  SUM(CASE WHEN a.status = 'absent' THEN 1 ELSE 0 END) as absent_days,
                  SUM(CASE WHEN a.status = 'late' THEN 1 ELSE 0 END) as late_days,
                  SUM(CASE WHEN a.status = 'half_day' THEN 0.5 ELSE 0 END) as half_days,
-                 COALESCE(w.daily_rate, 0) * (
-                     SUM(CASE WHEN a.status IN ('present','late') THEN 1 ELSE 0 END) +
-                     SUM(CASE WHEN a.status = 'half_day' THEN 0.5 ELSE 0 END)
+                 SUM(
+                     CASE WHEN a.status IN ('present','late') THEN COALESCE(a.daily_rate, w.daily_rate, 0)
+                          WHEN a.status = 'half_day' THEN COALESCE(a.daily_rate, w.daily_rate, 0) * 0.5
+                          ELSE 0 END
                  ) as total_wage
           FROM users u
           LEFT JOIN workers w ON w.user_id = u.id
           LEFT JOIN attendance a ON a.user_id = u.id AND a.date BETWEEN :from1 AND :to1
-          WHERE u.role = 'worker'";
+          WHERE " . staffRoleFilter('u');
 if ($worker_filter) $query .= " AND u.id = :wid1";
 $query .= " GROUP BY u.id ORDER BY u.full_name ASC";
 $stmt = $db->prepare($query);
@@ -114,9 +118,9 @@ $total_present = array_sum(array_column($workers, 'present_days'));
 // Detailed attendance for a single worker
 $detail_records = [];
 if ($view == 'detail' && $worker_filter) {
-    $stmt = $db->prepare("SELECT a.*, COALESCE((SELECT daily_rate FROM workers WHERE user_id = :uid2), 0) as daily_rate FROM attendance a WHERE a.user_id = :uid AND a.date BETWEEN :from2 AND :to2 ORDER BY a.date DESC");
-    $stmt->bindParam(":uid", $worker_filter);
+    $stmt = $db->prepare("SELECT a.*, COALESCE(a.daily_rate, (SELECT daily_rate FROM workers WHERE user_id = :uid2), 0) as eff_rate FROM attendance a WHERE a.user_id = :uid AND a.date BETWEEN :from2 AND :to2 ORDER BY a.date DESC");
     $stmt->bindParam(":uid2", $worker_filter);
+    $stmt->bindParam(":uid", $worker_filter);
     $stmt->bindParam(":from2", $date_from);
     $stmt->bindParam(":to2", $date_to);
     $stmt->execute();
@@ -197,7 +201,7 @@ include '../../includes/sidebar.php';
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-1">Daily Rate (RWF)</label>
-                    <input type="number" name="daily_rate_amount" class="w-full border rounded-lg px-3 py-2 text-sm" step="1000" min="1" placeholder="e.g., 30000">
+                    <input type="number" name="daily_rate_amount" class="w-full border rounded-lg px-3 py-2 text-sm" step="1" min="1" placeholder="e.g., 30000">
                 </div>
                 <div class="flex items-end">
                     <button type="submit" class="px-4 py-2 bg-[#1A3C5E] text-white rounded-lg text-sm w-full">Apply to Selected</button>
@@ -240,7 +244,7 @@ include '../../includes/sidebar.php';
                         <?php if (count($detail_records) > 0): ?>
                             <?php foreach ($detail_records as $r):
                                 $day_factor = in_array($r['status'], ['present','late']) ? 1 : ($r['status'] == 'half_day' ? 0.5 : 0);
-                                $wage = $r['daily_rate'] * $day_factor;
+                                $wage = $r['total_wage'] ?? ($r['eff_rate'] * $day_factor);
                             ?>
                             <tr class="border-b hover:bg-gray-50">
                                 <td class="px-4 py-3 font-medium"><?php echo date('d M Y', strtotime($r['date'])); ?></td>
@@ -253,7 +257,7 @@ include '../../includes/sidebar.php';
                                 <td class="px-4 py-3 text-center text-gray-600"><?php echo $r['check_in'] ?? '-'; ?></td>
                                 <td class="px-4 py-3 text-center text-gray-600"><?php echo $r['check_out'] ?? '-'; ?></td>
                                 <td class="px-4 py-3 text-right"><?php echo $r['total_hours'] ? number_format($r['total_hours'], 1) . 'h' : '-'; ?></td>
-                                <td class="px-4 py-3 text-right"><?php echo number_format($r['daily_rate'] ?? 0); ?> RWF</td>
+                                <td class="px-4 py-3 text-right"><?php echo number_format($r['eff_rate'] ?? 0); ?> RWF</td>
                                 <td class="px-4 py-3 text-right font-bold"><?php echo number_format($wage); ?> RWF</td>
                             </tr>
                             <?php endforeach; ?>
@@ -330,7 +334,7 @@ include '../../includes/sidebar.php';
         <input type="hidden" id="editWorkerId">
         <div class="mb-4">
             <label class="block text-sm font-medium mb-2">Daily Rate (RWF)</label>
-            <input type="number" id="editDailyRate" class="w-full border rounded-lg px-3 py-2" step="1000" min="1">
+            <input type="number" id="editDailyRate" class="w-full border rounded-lg px-3 py-2" step="1" min="1">
         </div>
         <div class="flex gap-3">
             <button onclick="saveDailyRate()" class="flex-1 px-4 py-2 bg-[#1A3C5E] text-white rounded-lg text-sm">Save</button>

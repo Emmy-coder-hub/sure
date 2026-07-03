@@ -1,10 +1,60 @@
 <?php
 $role = $_SESSION['role'] ?? '';
 $current_page = basename($_SERVER['PHP_SELF']);
+$current_page_param = $_GET['page'] ?? '';
 $collapsed_class = '';
 $boss_roles = ['admin', 'owner', 'ceo', 'vice_ceo', 'comptable'];
 $is_boss = in_array($role, $boss_roles);
 $is_manager = $is_boss || $role == 'manager';
+$is_pure_manager = $role === 'manager';
+
+$sidebar_page_map = [
+    '../admin/dashboard.php' => 'dashboard',
+    'manage_projects.php' => 'projects',
+    'manage_tasks.php' => 'tasks',
+    'messages.php' => 'messages',
+    'notifications.php' => 'notifications',
+    'meetings.php' => 'meetings',
+    'manage_workers.php' => 'workers',
+    'manage_attendance.php' => 'attendance',
+    'salary.php' => 'salary',
+    'manage_materials.php' => 'materials',
+    'equipment.php' => 'equipment',
+    'suppliers.php' => 'suppliers',
+    'manage_expense.php' => 'expenses',
+    'budget.php' => 'budget',
+    'reports.php' => 'reports',
+    'manage_users.php' => 'users',
+    'project_requests.php' => 'project_requests',
+    'manage_homepage.php' => 'homepage',
+    'manage_services.php' => 'services',
+    'manage_certificates.php' => 'certificates',
+    'manage_testimonials.php' => 'testimonials',
+    'contact_messages.php' => 'contact_messages',
+    'settings.php' => 'settings',
+    'profile.php' => 'profile',
+];
+
+if (!function_exists('sidebar_href')) {
+function sidebar_href($original) {
+    global $is_pure_manager, $sidebar_page_map;
+    if ($is_pure_manager && isset($sidebar_page_map[$original])) {
+        return 'index.php?page=' . $sidebar_page_map[$original];
+    }
+    return $original;
+}
+}
+
+if (!function_exists('sidebar_active')) {
+function sidebar_active($original) {
+    global $is_pure_manager, $current_page, $current_page_param, $sidebar_page_map;
+    if ($is_pure_manager && isset($sidebar_page_map[$original])) {
+        return $sidebar_page_map[$original] === $current_page_param ? 'active' : '';
+    }
+    $filename = basename($original);
+    return $filename === $current_page ? 'active' : '';
+}
+}
 
 // Get unread counts for sidebar badges
 if (isset($_SESSION['user_id'])) {
@@ -33,7 +83,7 @@ if (isset($_SESSION['user_id'])) {
                 <div class="w-14 h-14 bg-gradient-to-br from-[#0f2b4a] to-[#1a3f5c] rounded-xl flex items-center justify-center mx-auto logo-icon shadow-md">
                     <i class="fas fa-hard-hat text-white text-xl"></i>
                 </div>
-                <h2 class="text-gray-800 font-bold text-lg mt-3 logo-text">Sure Engineering</h2>
+                <h2 class="text-gray-800 font-bold text-lg mt-3 logo-text">Sure Engineering Group Ltd</h2>
                 <p class="text-gray-400 text-xs mt-1 logo-sub">Construction Management</p>
             </div>
         </div>
@@ -52,90 +102,96 @@ if (isset($_SESSION['user_id'])) {
 
         <nav>
             <div class="sidebar-section">MAIN</div>
-            <a href="../admin/dashboard.php" class="sidebar-link <?php echo $current_page == 'dashboard.php' ? 'active' : ''; ?>">
+            <a href="<?php echo sidebar_href('../admin/dashboard.php'); ?>" class="sidebar-link <?php echo sidebar_active('../admin/dashboard.php'); ?>">
                 <i class="fas fa-chart-pie"></i> <span>Dashboard</span>
             </a>
-            <a href="manage_projects.php" class="sidebar-link <?php echo $current_page == 'manage_projects.php' ? 'active' : ''; ?>">
+            <a href="<?php echo sidebar_href('manage_projects.php'); ?>" class="sidebar-link <?php echo sidebar_active('manage_projects.php'); ?>">
                 <i class="fas fa-building"></i> <span>Projects</span>
             </a>
-            <a href="manage_tasks.php" class="sidebar-link <?php echo $current_page == 'manage_tasks.php' ? 'active' : ''; ?>">
+            <a href="<?php echo sidebar_href('manage_tasks.php'); ?>" class="sidebar-link <?php echo sidebar_active('manage_tasks.php'); ?>">
                 <i class="fas fa-tasks"></i> <span>Tasks</span>
             </a>
 
             <div class="sidebar-section">COMMUNICATION</div>
-            <a href="messages.php" class="sidebar-link <?php echo $current_page == 'messages.php' ? 'active' : ''; ?>">
+            <a href="<?php echo sidebar_href('messages.php'); ?>" class="sidebar-link <?php echo sidebar_active('messages.php'); ?>">
                 <i class="fas fa-envelope"></i> <span>Messages</span>
                 <?php if($sidebar_unread_messages > 0): ?>
                 <span class="ml-auto bg-red-500 text-white text-xs font-bold min-w-[20px] h-[20px] flex items-center justify-center rounded-full px-1.5" style="font-size: 10px;"><?php echo $sidebar_unread_messages > 99 ? '99+' : $sidebar_unread_messages; ?></span>
                 <?php endif; ?>
             </a>
-            <a href="notifications.php" class="sidebar-link">
+            <a href="<?php echo sidebar_href('notifications.php'); ?>" class="sidebar-link <?php echo sidebar_active('notifications.php'); ?>">
                 <i class="fas fa-bell"></i> <span>Notifications</span>
                 <?php if($sidebar_unread_notifications > 0): ?>
                 <span class="ml-auto bg-red-500 text-white text-xs font-bold min-w-[20px] h-[20px] flex items-center justify-center rounded-full px-1.5" style="font-size: 10px;"><?php echo $sidebar_unread_notifications > 99 ? '99+' : $sidebar_unread_notifications; ?></span>
                 <?php endif; ?>
             </a>
-            <a href="meetings.php" class="sidebar-link">
+            <a href="<?php echo sidebar_href('meetings.php'); ?>" class="sidebar-link <?php echo sidebar_active('meetings.php'); ?>">
                 <i class="fas fa-calendar-alt"></i> <span>Meetings</span>
             </a>
 
             <?php if($is_manager): ?>
             <div class="sidebar-section">HUMAN RESOURCES</div>
-            <a href="manage_workers.php" class="sidebar-link <?php echo $current_page == 'manage_workers.php' ? 'active' : ''; ?>">
+            <a href="<?php echo sidebar_href('manage_workers.php'); ?>" class="sidebar-link <?php echo sidebar_active('manage_workers.php'); ?>">
                 <i class="fas fa-users"></i> <span>Workers</span>
             </a>
-            <a href="manage_attendance.php" class="sidebar-link <?php echo $current_page == 'manage_attendance.php' ? 'active' : ''; ?>">
+            <a href="<?php echo sidebar_href('manage_attendance.php'); ?>" class="sidebar-link <?php echo sidebar_active('manage_attendance.php'); ?>">
                 <i class="fas fa-calendar-check"></i> <span>Attendance</span>
             </a>
-            <a href="salary.php" class="sidebar-link">
+            <a href="<?php echo sidebar_href('salary.php'); ?>" class="sidebar-link <?php echo sidebar_active('salary.php'); ?>">
                 <i class="fas fa-money-bill-wave"></i> <span>Salary</span>
             </a>
             <?php endif; ?>
 
             <?php if($is_manager): ?>
             <div class="sidebar-section">INVENTORY</div>
-            <a href="manage_materials.php" class="sidebar-link <?php echo $current_page == 'manage_materials.php' ? 'active' : ''; ?>">
+            <a href="<?php echo sidebar_href('manage_materials.php'); ?>" class="sidebar-link <?php echo sidebar_active('manage_materials.php'); ?>">
                 <i class="fas fa-boxes"></i> <span>Materials</span>
             </a>
-            <a href="equipment.php" class="sidebar-link">
+            <a href="<?php echo sidebar_href('equipment.php'); ?>" class="sidebar-link <?php echo sidebar_active('equipment.php'); ?>">
                 <i class="fas fa-tools"></i> <span>Equipment</span>
             </a>
-            <a href="suppliers.php" class="sidebar-link">
+            <a href="<?php echo sidebar_href('suppliers.php'); ?>" class="sidebar-link <?php echo sidebar_active('suppliers.php'); ?>">
                 <i class="fas fa-truck"></i> <span>Suppliers</span>
             </a>
             <?php endif; ?>
 
             <?php if($is_manager): ?>
             <div class="sidebar-section">FINANCIAL</div>
-            <a href="manage_expense.php" class="sidebar-link <?php echo $current_page == 'manage_expense.php' ? 'active' : ''; ?>">
+            <a href="<?php echo sidebar_href('manage_expense.php'); ?>" class="sidebar-link <?php echo sidebar_active('manage_expense.php'); ?>">
                 <i class="fas fa-credit-card"></i> <span>Expenses</span>
             </a>
-            <a href="budget.php" class="sidebar-link">
+            <a href="<?php echo sidebar_href('budget.php'); ?>" class="sidebar-link <?php echo sidebar_active('budget.php'); ?>">
                 <i class="fas fa-chart-line"></i> <span>Budget</span>
             </a>
-            <a href="reports.php" class="sidebar-link">
+            <a href="<?php echo sidebar_href('reports.php'); ?>" class="sidebar-link <?php echo sidebar_active('reports.php'); ?>">
                 <i class="fas fa-file-alt"></i> <span>Reports</span>
             </a>
             <?php endif; ?>
 
             <?php if($is_boss): ?>
             <div class="sidebar-section">ADMINISTRATION</div>
-            <a href="manage_users.php" class="sidebar-link <?php echo $current_page == 'manage_users.php' ? 'active' : ''; ?>">
+            <a href="<?php echo sidebar_href('manage_users.php'); ?>" class="sidebar-link <?php echo sidebar_active('manage_users.php'); ?>">
                 <i class="fas fa-user-shield"></i> <span>Users</span>
             </a>
-            <a href="project_requests.php" class="sidebar-link <?php echo $current_page == 'project_requests.php' ? 'active' : ''; ?>">
+            <a href="<?php echo sidebar_href('project_requests.php'); ?>" class="sidebar-link <?php echo sidebar_active('project_requests.php'); ?>">
                 <i class="fas fa-file-signature"></i> <span>Project Requests</span>
             </a>
-            <a href="manage_homepage.php" class="sidebar-link <?php echo $current_page == 'manage_homepage.php' || $current_page == 'manage_services.php' || $current_page == 'manage_certificates.php' ? 'active' : ''; ?>">
+            <a href="<?php echo sidebar_href('manage_homepage.php'); ?>" class="sidebar-link <?php echo sidebar_active('manage_homepage.php'); ?>">
                 <i class="fas fa-edit"></i> <span>Website Content</span>
             </a>
-            <a href="settings.php" class="sidebar-link">
+            <a href="<?php echo sidebar_href('manage_testimonials.php'); ?>" class="sidebar-link <?php echo sidebar_active('manage_testimonials.php'); ?>">
+                <i class="fas fa-star"></i> <span>Testimonials</span>
+            </a>
+            <a href="<?php echo sidebar_href('contact_messages.php'); ?>" class="sidebar-link <?php echo sidebar_active('contact_messages.php'); ?>">
+                <i class="fas fa-envelope-open-text"></i> <span>Contact Messages</span>
+            </a>
+            <a href="<?php echo sidebar_href('settings.php'); ?>" class="sidebar-link <?php echo sidebar_active('settings.php'); ?>">
                 <i class="fas fa-cog"></i> <span>Settings</span>
             </a>
             <?php endif; ?>
 
             <div class="sidebar-section">PROFILE</div>
-            <a href="profile.php" class="sidebar-link <?php echo $current_page == 'profile.php' ? 'active' : ''; ?>">
+            <a href="<?php echo sidebar_href('profile.php'); ?>" class="sidebar-link <?php echo sidebar_active('profile.php'); ?>">
                 <i class="fas fa-id-card"></i> <span>My Profile</span>
             </a>
 
@@ -284,8 +340,15 @@ if (isset($_SESSION['user_id'])) {
     // Highlight current page link
     document.querySelectorAll('.sidebar-link').forEach(link => {
         const href = link.getAttribute('href');
-        if (href && href !== '#' && window.location.pathname.includes(href)) {
-            link.classList.add('active');
+        if (href && href !== '#') {
+            if (href.indexOf('index.php?page=') === 0) {
+                const p = href.replace('index.php?page=', '');
+                if (window.location.search.indexOf('page=' + p) >= 0) {
+                    link.classList.add('active');
+                }
+            } else if (window.location.pathname.includes(href)) {
+                link.classList.add('active');
+            }
         }
     });
 })();

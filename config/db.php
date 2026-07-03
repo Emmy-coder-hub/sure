@@ -83,4 +83,17 @@ function logActivity($user_id, $action, $description) {
         return false;
     }
 }
+
+function canManageManagers(): bool {
+    $original = $_SESSION['_original_role'] ?? $_SESSION['role'] ?? '';
+    return !in_array($original, ['manager', 'supervisor']);
+}
+
+function staffRoleFilter(string $alias = 'u'): string {
+    $roleField = $alias ? $alias . '.role' : 'role';
+    if (canManageManagers()) {
+        return "$roleField IN ('worker', 'manager')";
+    }
+    return "$roleField = 'worker'";
+}
 ?>

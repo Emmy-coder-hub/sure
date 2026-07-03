@@ -35,8 +35,8 @@ $ci = $contact_info['items'] ?? [];
                 <div class="space-y-6">
                     <?php foreach($ci as $item): ?>
                     <div class="flex items-start space-x-4">
-                        <div class="w-12 h-12 bg-[#d4a843]/10 rounded-xl flex items-center justify-center flex-shrink-0">
-                            <i class="fas <?php echo text($item['icon']); ?> text-[#d4a843]"></i>
+                        <div class="w-12 h-12 bg-[#22c55e]/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <i class="fas <?php echo text($item['icon']); ?> text-[#22c55e]"></i>
                         </div>
                         <div>
                             <h4 class="text-gray-900 font-semibold mb-1"><?php echo text($item['title']); ?></h4>
@@ -47,27 +47,51 @@ $ci = $contact_info['items'] ?? [];
                 </div>
             </div>
             <!-- Form -->
+            <?php
+            $cf_error = '';
+            $cf_success = '';
+            if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['contact_submit'])) {
+                $cf_name = trim($_POST['cf_name'] ?? '');
+                $cf_email = trim($_POST['cf_email'] ?? '');
+                $cf_subject = trim($_POST['cf_subject'] ?? '');
+                $cf_message = trim($_POST['cf_message'] ?? '');
+                if (empty($cf_name) || empty($cf_email) || empty($cf_message)) {
+                    $cf_error = 'Please fill in all required fields.';
+                } elseif (!filter_var($cf_email, FILTER_VALIDATE_EMAIL)) {
+                    $cf_error = 'Please enter a valid email address.';
+                } else {
+                    try {
+                        $pdo->prepare("INSERT INTO contact_messages (name, email, subject, message) VALUES (?,?,?,?)")->execute([$cf_name, $cf_email, $cf_subject, $cf_message]);
+                        $cf_success = 'Thank you for your message! We will get back to you soon.';
+                    } catch (Exception $e) {
+                        $cf_error = 'Failed to send message. Please try again.';
+                    }
+                }
+            }
+            ?>
             <div class="slide-left">
-                <form class="bg-white rounded-2xl p-8 shadow-md" onsubmit="alert('Thank you for your message! We will get back to you soon.'); return false;">
+                <form class="bg-white rounded-2xl p-8 shadow-md" method="POST">
+                    <?php if($cf_error): ?><div style="padding:10px 14px;background:#fee2e2;color:#991b1b;border-radius:8px;margin-bottom:16px;font-size:13px;"><?php echo htmlspecialchars($cf_error); ?></div><?php endif; ?>
+                    <?php if($cf_success): ?><div style="padding:10px 14px;background:#d1fae5;color:#065f46;border-radius:8px;margin-bottom:16px;font-size:13px;"><?php echo htmlspecialchars($cf_success); ?></div><?php endif; ?>
                     <div class="grid sm:grid-cols-2 gap-4 mb-4">
                         <div>
                             <label class="text-sm font-medium text-gray-700 mb-1 block">Your Name *</label>
-                            <input type="text" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:outline-none text-sm" placeholder="Enter your name">
+                            <input type="text" name="cf_name" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:outline-none text-sm" placeholder="Enter your name">
                         </div>
                         <div>
                             <label class="text-sm font-medium text-gray-700 mb-1 block">Your Email *</label>
-                            <input type="email" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:outline-none text-sm" placeholder="Enter your email">
+                            <input type="email" name="cf_email" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:outline-none text-sm" placeholder="Enter your email">
                         </div>
                     </div>
                     <div class="mb-4">
                         <label class="text-sm font-medium text-gray-700 mb-1 block">Subject</label>
-                        <input type="text" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:outline-none text-sm" placeholder="Enter subject">
+                        <input type="text" name="cf_subject" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:outline-none text-sm" placeholder="Enter subject">
                     </div>
                     <div class="mb-6">
                         <label class="text-sm font-medium text-gray-700 mb-1 block">Message *</label>
-                        <textarea rows="5" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:outline-none text-sm" placeholder="Write your message..."></textarea>
+                        <textarea rows="5" name="cf_message" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:outline-none text-sm" placeholder="Write your message..."></textarea>
                     </div>
-                    <button type="submit" class="btn-primary-custom w-full text-center">
+                    <button type="submit" name="contact_submit" class="btn-primary-custom w-full text-center">
                         Send Message <i class="fas fa-paper-plane ml-2"></i>
                     </button>
                 </form>

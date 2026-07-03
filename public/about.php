@@ -14,7 +14,7 @@ $about_bg = img($about_hero['image_path'] ?? '');
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
             <div class="max-w-3xl">
                 <span class="hero-subtitle"><?php echo text($about_hero['subtitle'] ?? 'About Us'); ?></span>
-                <h1 class="hero-title"><?php echo text($about_hero['title'] ?? 'About Sure Engineering'); ?></h1>
+                <h1 class="hero-title"><?php echo text($about_hero['title'] ?? 'About Sure Engineering Group Ltd'); ?></h1>
                 <?php if(!empty($about_hero['description'])): ?>
                 <p class="hero-desc"><?php echo text($about_hero['description']); ?></p>
                 <?php endif; ?>
@@ -48,27 +48,85 @@ $about_bg = img($about_hero['image_path'] ?? '');
             </div>
             <div class="slide-left">
                 <span class="section-label"><?php echo text($about['subtitle'] ?? 'Who We Are'); ?></span>
-                <h2 class="section-title mt-3 mb-6"><?php echo text($about['title'] ?? 'About Sure Engineering'); ?></h2>
+                <h2 class="section-title mt-3 mb-6"><?php echo text($about['title'] ?? 'About Sure Engineering Group Ltd'); ?></h2>
                 <p class="text-gray-600 leading-relaxed text-lg"><?php echo nl(text($about['description'] ?? '')); ?></p>
             </div>
         </div>
     </div>
 </section>
 
+<!-- Our History -->
+<?php
+$history_raw = section('about_history', $data);
+$history_entries = [];
+if (!empty($history_raw['additional_data'])) {
+    $hd = json_decode($history_raw['additional_data'], true);
+    $history_entries = $hd['entries'] ?? [];
+}
+if (empty($history_entries)): ?>
+<section id="history" class="py-20" style="background: #fff;">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-16 fade-up">
+            <span class="section-label">Our Story</span>
+            <h2 class="section-title mt-3">Our History</h2>
+        </div>
+        <div class="max-w-4xl mx-auto">
+            <div class="relative pl-8 border-l-2 border-[#22c55e] space-y-10">
+                <div class="relative fade-up">
+                    <div class="absolute -left-[43px] w-5 h-5 bg-[#22c55e] rounded-full border-4 border-white shadow"></div>
+                    <h3 class="text-xl font-bold text-gray-900">Founded</h3>
+                    <p class="text-gray-600 mt-2 leading-relaxed">Sure Engineering Group Ltd was established with a vision to deliver exceptional construction and engineering services across Rwanda.</p>
+                </div>
+                <div class="relative fade-up">
+                    <div class="absolute -left-[43px] w-5 h-5 bg-[#22c55e] rounded-full border-4 border-white shadow"></div>
+                    <h3 class="text-xl font-bold text-gray-900">Growth & Expansion</h3>
+                    <p class="text-gray-600 mt-2 leading-relaxed">Over the years, we expanded our portfolio to include residential, commercial, and infrastructure projects, building a reputation for quality and reliability.</p>
+                </div>
+                <div class="relative fade-up">
+                    <div class="absolute -left-[43px] w-5 h-5 bg-[#22c55e] rounded-full border-4 border-white shadow"></div>
+                    <h3 class="text-xl font-bold text-gray-900">Today</h3>
+                    <p class="text-gray-600 mt-2 leading-relaxed">We continue to grow, employing skilled professionals and leveraging modern technology to deliver projects that shape Rwanda's future.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+<?php else: ?>
+<section id="history" class="py-20" style="background: #fff;">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-16 fade-up">
+            <span class="section-label">Our Story</span>
+            <h2 class="section-title mt-3"><?php echo text($history_raw['title'] ?? 'Our History'); ?></h2>
+        </div>
+        <div class="max-w-4xl mx-auto">
+            <div class="relative pl-8 border-l-2 border-[#22c55e] space-y-10">
+                <?php $hist_delay = 0; foreach($history_entries as $he): $hist_delay += 100; ?>
+                <div class="relative fade-up" data-delay="<?php echo $hist_delay; ?>">
+                    <div class="absolute -left-[43px] w-5 h-5 bg-[#22c55e] rounded-full border-4 border-white shadow"></div>
+                    <h3 class="text-xl font-bold text-gray-900"><?php echo text($he['title'] ?? ''); ?></h3>
+                    <p class="text-gray-600 mt-2 leading-relaxed"><?php echo text($he['description'] ?? ''); ?></p>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
+
 <!-- Mission & Vision -->
 <section class="py-20" style="background: #f8fafc;">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid md:grid-cols-2 gap-8">
             <div class="bg-white rounded-2xl p-8 shadow-md zoom-in">
-                <div class="w-14 h-14 bg-[#d4a843]/10 rounded-xl flex items-center justify-center mb-4">
-                    <i class="fas fa-bullseye text-[#d4a843] text-xl"></i>
+                <div class="w-14 h-14 bg-[#22c55e]/10 rounded-xl flex items-center justify-center mb-4">
+                    <i class="fas fa-bullseye text-[#22c55e] text-xl"></i>
                 </div>
                 <h3 class="text-2xl font-bold text-gray-900 mb-4"><?php echo text($about_mission['title'] ?? 'Our Mission'); ?></h3>
                 <p class="text-gray-600 leading-relaxed"><?php echo nl(text($about_mission['description'] ?? '')); ?></p>
             </div>
             <div class="bg-white rounded-2xl p-8 shadow-md zoom-in">
-                <div class="w-14 h-14 bg-[#d4a843]/10 rounded-xl flex items-center justify-center mb-4">
-                    <i class="fas fa-eye text-[#d4a843] text-xl"></i>
+                <div class="w-14 h-14 bg-[#22c55e]/10 rounded-xl flex items-center justify-center mb-4">
+                    <i class="fas fa-eye text-[#22c55e] text-xl"></i>
                 </div>
                 <h3 class="text-2xl font-bold text-gray-900 mb-4"><?php echo text($about_vision['title'] ?? 'Our Vision'); ?></h3>
                 <p class="text-gray-600 leading-relaxed"><?php echo nl(text($about_vision['description'] ?? '')); ?></p>
@@ -88,8 +146,8 @@ $about_bg = img($about_hero['image_path'] ?? '');
         <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
             <?php foreach($values_list as $v): ?>
             <div class="text-center p-6 bounce-in">
-                <div class="w-16 h-16 bg-[#d4a843]/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                    <i class="fas <?php echo text($v['icon']); ?> text-[#d4a843] text-2xl"></i>
+                <div class="w-16 h-16 bg-[#22c55e]/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <i class="fas <?php echo text($v['icon']); ?> text-[#22c55e] text-2xl"></i>
                 </div>
                 <h3 class="text-lg font-bold text-gray-900 mb-2"><?php echo text($v['title']); ?></h3>
                 <p class="text-gray-600 text-sm"><?php echo text($v['desc']); ?></p>
@@ -102,7 +160,7 @@ $about_bg = img($about_hero['image_path'] ?? '');
 
 <!-- Team -->
 <?php if(!empty($team_list)): ?>
-<section class="py-20" style="background: #f8fafc;">
+<section id="team" class="py-20" style="background: #f8fafc;">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-16 fade-up">
             <span class="section-label"><?php echo text($about_team_title['subtitle'] ?? 'Meet The Experts'); ?></span>
@@ -120,7 +178,7 @@ $about_bg = img($about_hero['image_path'] ?? '');
                 </div>
                 <?php endif; ?>
                 <h3 class="text-lg font-bold text-gray-900 mt-5"><?php echo text($member['title'] ?? ''); ?></h3>
-                <p class="text-[#d4a843] text-sm font-semibold"><?php echo text($member['subtitle'] ?? ''); ?></p>
+                <p class="text-[#22c55e] text-sm font-semibold"><?php echo text($member['subtitle'] ?? ''); ?></p>
                 <p class="text-gray-500 text-sm mt-2 leading-relaxed"><?php echo text($member['description'] ?? ''); ?></p>
             </div>
             <?php endforeach; ?>
@@ -134,7 +192,7 @@ $about_bg = img($about_hero['image_path'] ?? '');
 <section class="py-20">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-16 fade-up">
-            <span class="section-label">Accreditations</span>
+            <span class="section-label" style="color: #22c55e;">Accreditations</span>
             <h2 class="section-title mt-3">Our Certificates</h2>
             <p class="section-subtitle">Licenses and certifications that demonstrate our commitment to quality and standards</p>
         </div>
@@ -183,7 +241,7 @@ $about_bg = img($about_hero['image_path'] ?? '');
                 <div class="p-5">
                     <h3 class="text-base font-bold text-gray-900 mb-1"><?php echo text($cert['title']); ?></h3>
                     <?php if($cert['issued_by']): ?>
-                    <p class="text-[#d4a843] text-xs font-medium mb-2"><i class="fas fa-building mr-1"></i> <?php echo text($cert['issued_by']); ?></p>
+                    <p class="text-[#22c55e] text-xs font-medium mb-2"><i class="fas fa-building mr-1"></i> <?php echo text($cert['issued_by']); ?></p>
                     <?php endif; ?>
                     <?php if($cert['description']): ?>
                     <p class="text-gray-500 text-xs leading-relaxed"><?php echo text($cert['description']); ?></p>
@@ -204,4 +262,19 @@ $about_bg = img($about_hero['image_path'] ?? '');
 </section>
 <?php endif; ?>
 
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const params = new URLSearchParams(window.location.search);
+    const section = params.get('section');
+    if (section) {
+        const el = document.getElementById(section);
+        if (el) {
+            setTimeout(function() {
+                const top = el.getBoundingClientRect().top + window.pageYOffset - 120;
+                window.scrollTo({ top: top, behavior: 'smooth' });
+            }, 300);
+        }
+    }
+});
+</script>
 <?php require_once 'footer.php'; ?>

@@ -1,87 +1,133 @@
-<footer style="background: #0a0f1a; border-top: 1px solid rgba(255,255,255,0.05);">
+<footer style="background: #065f46; border-top: 1px solid rgba(255,255,255,0.05);">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <div class="grid md:grid-cols-3 gap-6 mb-4">
-            <!-- Home & Company Links -->
+            <!-- Logo & Useful Links -->
             <div>
-                <h4 class="text-white font-semibold mb-2 text-xs">Home</h4>
+                <?php $footer_logo = $footer_raw['image_path'] ?? ''; ?>
+                <?php if($footer_logo): ?>
+                <div class="mb-3">
+                    <img src="<?php echo img($footer_logo); ?>" alt="<?php echo text($footer_data['company_name'] ?? 'Logo'); ?>" style="max-height:50px; width:auto;" class="object-contain">
+                </div>
+                <?php endif; ?>
+                <h4 class="text-white font-semibold mb-2 text-xs"><?php echo text($footer_data['company_name'] ?? 'Quick Links'); ?></h4>
                 <ul class="space-y-1">
-                    <li><a href="home.php" class="text-gray-400 hover:text-white text-xs transition">Home</a></li>
-                </ul>
-                <h4 class="text-white font-semibold mb-2 text-xs mt-4">Company</h4>
-                <ul class="space-y-1">
-                    <li><a href="about.php" class="text-gray-400 hover:text-white text-xs transition">About us</a></li>
-                    <li><a href="about.php?section=history" class="text-gray-400 hover:text-white text-xs transition">Our History</a></li>
-                    <li><a href="about.php?section=team" class="text-gray-400 hover:text-white text-xs transition">Our Team</a></li>
-                    <li><a href="about.php?section=values" class="text-gray-400 hover:text-white text-xs transition">Core Values</a></li>
-                    <li><a href="about.php?section=profile" class="text-gray-400 hover:text-white text-xs transition">Company Profile</a></li>
-                    <li><a href="about.php?section=awards" class="text-gray-400 hover:text-white text-xs transition">Company Awards</a></li>
-                    <li><a href="about.php?section=career" class="text-gray-400 hover:text-white text-xs transition">Career</a></li>
+                    <?php $links = $footer_data['useful_links'] ?? []; ?>
+                    <?php if(!empty($links)): ?>
+                        <?php foreach($links as $fl): ?>
+                        <li><a href="<?php echo text($fl['url'] ?? '#'); ?>" class="text-gray-400 hover:text-white text-xs transition"><?php echo text($fl['title'] ?? ''); ?></a></li>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <li><a href="home.php" class="text-gray-400 hover:text-white text-xs transition">Home</a></li>
+                        <li><a href="about.php" class="text-gray-400 hover:text-white text-xs transition">About us</a></li>
+                        <li><a href="services.php" class="text-gray-400 hover:text-white text-xs transition">Services</a></li>
+                        <li><a href="projects.php" class="text-gray-400 hover:text-white text-xs transition">Projects</a></li>
+                        <li><a href="contact.php" class="text-gray-400 hover:text-white text-xs transition">Contact Us</a></li>
+                    <?php endif; ?>
                 </ul>
             </div>
 
-            <!-- Our Services -->
+            <!-- About Company -->
             <div>
-                <h4 class="text-white font-semibold mb-2 text-xs">Our Services</h4>
-                <ul class="space-y-1">
-                    <li><a href="services.php" class="text-gray-400 hover:text-white text-xs transition">All Services</a></li>
-                </ul>
+                <h4 class="text-white font-semibold mb-2 text-xs"><?php echo text($footer_data['company_name'] ?? 'About Us'); ?></h4>
+                <p class="text-gray-400 text-xs leading-relaxed mb-3">
+                    <?php echo text($footer_data['description'] ?? ($footer_raw['description'] ?? 'Building excellence with quality and innovation.')); ?>
+                </p>
+                <?php $fstats = $footer_data['stats'] ?? []; ?>
+                <?php if(!empty($fstats)): ?>
+                <div class="grid grid-cols-2 gap-2 mt-3">
+                    <?php if(!empty($fstats['completed_projects'])): ?>
+                    <div><span class="text-[#22c55e] font-bold text-sm"><?php echo text($fstats['completed_projects']); ?></span><span class="text-gray-500 text-xs block">Projects</span></div>
+                    <?php endif; ?>
+                    <?php if(!empty($fstats['years_experience'])): ?>
+                    <div><span class="text-[#22c55e] font-bold text-sm"><?php echo text($fstats['years_experience']); ?></span><span class="text-gray-500 text-xs block">Years</span></div>
+                    <?php endif; ?>
+                    <?php if(!empty($fstats['satisfied_clients'])): ?>
+                    <div><span class="text-[#22c55e] font-bold text-sm"><?php echo text($fstats['satisfied_clients']); ?></span><span class="text-gray-500 text-xs block">Clients</span></div>
+                    <?php endif; ?>
+                    <?php if(!empty($fstats['safety_incidents'])): ?>
+                    <div><span class="text-[#22c55e] font-bold text-sm"><?php echo text($fstats['safety_incidents']); ?></span><span class="text-gray-500 text-xs block">Safety</span></div>
+                    <?php endif; ?>
+                </div>
+                <?php endif; ?>
             </div>
 
-            <!-- Projects & Blog -->
+            <!-- Contact -->
             <div>
-                <h4 class="text-white font-semibold mb-2 text-xs">Projects</h4>
-                <ul class="space-y-1 mb-3">
-                    <li><a href="projects.php" class="text-gray-400 hover:text-white text-xs transition">Our Projects</a></li>
-                </ul>
-                <h4 class="text-white font-semibold mb-2 text-xs">Blog</h4>
-                <ul class="space-y-1 mb-3">
-                    <li><a href="#" class="text-gray-400 hover:text-white text-xs transition">Sure Community</a></li>
-                </ul>
                 <h4 class="text-white font-semibold mb-2 text-xs">Contact</h4>
                 <ul class="space-y-1">
+                    <?php $fcontact = $footer_data['contact'] ?? []; ?>
+                    <?php if(!empty($footer_data['address'])): ?>
+                    <li class="flex items-start gap-2">
+                        <i class="fas fa-map-pin mt-0.5 text-[#22c55e] text-xs"></i>
+                        <span class="text-gray-400 text-xs"><?php echo text($footer_data['address']); ?></span>
+                    </li>
+                    <?php endif; ?>
+                    <?php if(!empty($fcontact['location'])): ?>
+                    <li class="flex items-start gap-2">
+                        <i class="fas fa-map-marker-alt mt-0.5 text-[#22c55e] text-xs"></i>
+                        <span class="text-gray-400 text-xs"><?php echo text($fcontact['location']); ?><?php echo !empty($fcontact['country']) ? ', ' . text($fcontact['country']) : ''; ?></span>
+                    </li>
+                    <?php endif; ?>
+                    <?php if(!empty($fcontact['phone'])): ?>
+                    <li><a href="tel:<?php echo text($fcontact['phone']); ?>" class="text-gray-400 hover:text-white text-xs transition"><i class="fas fa-phone mr-1 text-[#22c55e]"></i> <?php echo text($fcontact['phone']); ?></a></li>
+                    <?php endif; ?>
+                    <?php if(!empty($fcontact['email'])): ?>
+                    <li><a href="mailto:<?php echo text($fcontact['email']); ?>" class="text-gray-400 hover:text-white text-xs transition"><i class="fas fa-envelope mr-1 text-[#22c55e]"></i> <?php echo text($fcontact['email']); ?></a></li>
+                    <?php endif; ?>
+                    <?php if(!empty($fcontact['website'])): ?>
+                    <li><a href="<?php echo text($fcontact['website']); ?>" target="_blank" class="text-gray-400 hover:text-white text-xs transition"><i class="fas fa-globe mr-1 text-[#22c55e]"></i> <?php echo text($fcontact['website']); ?></a></li>
+                    <?php endif; ?>
+                    <?php if(empty(array_filter([$fcontact['location']??'', $fcontact['phone']??'', $fcontact['email']??'', $footer_data['address']??'']))): ?>
                     <li><a href="contact.php" class="text-gray-400 hover:text-white text-xs transition">Contact Us</a></li>
-                    <li><a href="tel:+250795457310" class="text-gray-400 hover:text-white text-xs transition"><i class="fas fa-phone mr-1 text-[#d4a843]"></i> +250 795 457 310</a></li>
-                    <li><a href="mailto:info@sureengineering.rw" class="text-gray-400 hover:text-white text-xs transition"><i class="fas fa-envelope mr-1 text-[#d4a843]"></i> info@sureengineering.rw</a></li>
+                    <?php endif; ?>
                 </ul>
             </div>
         </div>
 
-        <!-- Copyright -->
+        <!-- Copyright & Social -->
         <div class="border-t border-gray-800 pt-3 flex flex-col md:flex-row items-center justify-between gap-3">
-            <p class="text-gray-500 text-sm">Copyright &copy; <?php echo date('Y'); ?>. All Rights Reserved.</p>
+            <p class="text-gray-500 text-sm">Copyright &copy; <?php echo date('Y'); ?> <?php echo text($footer_data['company_name'] ?? ''); ?><?php echo !empty($footer_data['copyright']) ? '. ' . text($footer_data['copyright']) : '. All Rights Reserved.'; ?></p>
             <div class="flex space-x-4">
-                <a href="https://facebook.com" target="_blank" class="text-gray-500 hover:text-white transition text-lg">
-                    <i class="fab fa-facebook-f"></i>
-                </a>
-                <a href="https://youtube.com" target="_blank" class="text-gray-500 hover:text-white transition text-lg">
-                    <i class="fab fa-youtube"></i>
-                </a>
-                <a href="https://x.com" target="_blank" class="text-gray-500 hover:text-white transition text-lg">
-                    <i class="fab fa-x-twitter"></i>
-                </a>
+                <?php $soc_links = $social_links['links'] ?? []; ?>
+                <?php if(!empty($soc_links)): ?>
+                    <?php foreach($soc_links as $sl): ?>
+                    <a href="<?php echo text($sl['url'] ?? '#'); ?>" target="_blank" class="text-gray-500 hover:text-white transition text-lg" title="<?php echo text($sl['platform'] ?? ''); ?>">
+                        <i class="<?php echo text($sl['icon'] ?? 'fab fa-globe'); ?>"></i>
+                    </a>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <a href="https://facebook.com" target="_blank" class="text-gray-500 hover:text-white transition text-lg"><i class="fab fa-facebook-f"></i></a>
+                    <a href="https://youtube.com" target="_blank" class="text-gray-500 hover:text-white transition text-lg"><i class="fab fa-youtube"></i></a>
+                    <a href="https://x.com" target="_blank" class="text-gray-500 hover:text-white transition text-lg"><i class="fab fa-x-twitter"></i></a>
+                <?php endif; ?>
             </div>
         </div>
     </div>
 </footer>
 
 <!-- Floating Action Buttons -->
+<?php
+$fab_instagram = $fab_instagram ?? 'https://instagram.com/sureengineering';
+$fab_whatsapp = $fab_whatsapp ?? 'https://wa.me/250795457310';
+$fab_phone = $fab_phone ?? 'tel:+250795457310';
+?>
 <div class="fab-container" id="fabContainer">
     <a href="#" class="fab-item hidden-fab" id="hiddenFab" title="Quick Access">
         <i class="fas fa-eye-slash"></i>
     </a>
-    <a href="https://instagram.com/sureengineering" target="_blank" class="fab-item instagram" title="Instagram">
+    <a href="<?php echo $fab_instagram; ?>" target="_blank" class="fab-item instagram" title="Instagram">
         <i class="fab fa-instagram"></i>
     </a>
-    <a href="https://wa.me/250795457310" target="_blank" class="fab-item whatsapp" title="WhatsApp">
+    <a href="<?php echo $fab_whatsapp; ?>" target="_blank" class="fab-item whatsapp" title="WhatsApp">
         <i class="fab fa-whatsapp"></i>
     </a>
-    <a href="tel:+250795457310" class="fab-item call" title="Call Us">
+    <a href="<?php echo $fab_phone; ?>" class="fab-item call" title="Call Us">
         <i class="fas fa-phone"></i>
     </a>
 </div>
 
 <!-- Login Button Bottom Right -->
-<a href="../auth/login.php" class="fixed bottom-6 right-6 z-[999] bg-[#d4a843] hover:bg-[#c49a3a] text-[#0a0f1a] w-12 h-12 rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-all hover:scale-110 no-underline" title="Login">
+<a href="../auth/login.php" class="fixed bottom-6 right-6 z-[999] bg-[#eab308] hover:bg-[#ca8a04] text-[#0a0f1a] w-12 h-12 rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-all hover:scale-110 no-underline" title="Login">
     <i class="fas fa-sign-in-alt text-lg"></i>
 </a>
 

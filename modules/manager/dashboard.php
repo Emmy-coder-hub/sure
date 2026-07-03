@@ -66,6 +66,27 @@ try {
     $stmt->execute();
     $in_progress_tasks = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
     
+    // Total budget managed
+    $query = "SELECT COALESCE(SUM(budget), 0) as total FROM projects WHERE manager_id = :manager_id";
+    $stmt = $db->prepare($query);
+    $stmt->bindParam(":manager_id", $manager_id);
+    $stmt->execute();
+    $total_budget = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
+
+    // Total expenses for my projects
+    $query = "SELECT COALESCE(SUM(e.amount), 0) as total FROM expenses e JOIN projects p ON e.project_id = p.id WHERE p.manager_id = :manager_id";
+    $stmt = $db->prepare($query);
+    $stmt->bindParam(":manager_id", $manager_id);
+    $stmt->execute();
+    $total_expenses = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
+
+    // Overdue tasks count
+    $query = "SELECT COUNT(*) as total FROM tasks t JOIN projects p ON t.project_id = p.id WHERE p.manager_id = :manager_id AND t.due_date < CURDATE() AND t.status != 'completed'";
+    $stmt = $db->prepare($query);
+    $stmt->bindParam(":manager_id", $manager_id);
+    $stmt->execute();
+    $overdue_tasks = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
+
     // Completed tasks
     $query = "SELECT COUNT(*) as total FROM tasks t 
               JOIN projects p ON t.project_id = p.id 
@@ -107,7 +128,7 @@ try {
               LEFT JOIN project_assignments pa ON u.id = pa.worker_id
               LEFT JOIN projects p ON pa.project_id = p.id
               LEFT JOIN attendance a ON u.id = a.user_id AND a.date LIKE :current_month
-              WHERE p.manager_id = :manager_id AND u.role = 'worker'
+              WHERE p.manager_id = :manager_id AND " . staffRoleFilter('u') . "
               GROUP BY u.id, u.full_name
               ORDER BY total_hours DESC LIMIT 5";
     $stmt = $db->prepare($query);
@@ -153,9 +174,9 @@ try {
     
 } catch (PDOException $e) {
     error_log("Dashboard error: " . $e->getMessage());
-    // Set default values if error occurs
     $total_projects = $ongoing_projects = $completed_projects = $total_workers = 0;
     $pending_tasks = $in_progress_tasks = $completed_tasks = 0;
+    $total_budget = $total_expenses = $overdue_tasks = 0;
     $recent_projects = $recent_tasks = $worker_attendance = [];
     $project_stats = ['planning' => 0, 'ongoing' => 0, 'completed' => 0, 'on_hold' => 0];
     $ongoing_percentage = 0;
@@ -176,7 +197,7 @@ include '../../includes/sidebar.php';
                     Welcome back, <?php echo htmlspecialchars($_SESSION['full_name']); ?>!
                 </h4>
                 <p class="text-purple-100 text-sm sm:text-base">
-                    Here's what's happening with your construction projects today.
+                    Manage your projects, track your team's performance, and stay on top of deadlines.
                 </p>
             </div>
         </div>
@@ -229,18 +250,35 @@ include '../../includes/sidebar.php';
             </div>
         </div>
 
-        <!-- Pending Tasks Card -->
-        <div class="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border-l-4 border-yellow-500">
+        <!-- Budget Card -->
+        <div class="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border-l-4 border-purple-500">
             <div class="p-6">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-xs font-semibold text-yellow-600 uppercase tracking-wide">Pending Tasks</p>
-                        <p class="text-2xl font-bold text-gray-800 mt-2"><?php echo $pending_tasks; ?></p>
+                        <p class="text-xs font-semibold text-purple-600 uppercase tracking-wide">My Budget</p>
+                        <p class="text-2xl font-bold text-gray-800 mt-2"><?php echo number_format($total_budget, 0); ?> RWF</p>
                     </div>
-                    <div class="bg-yellow-100 rounded-full p-3">
-                        <i class="fas fa-tasks text-yellow-600 text-xl"></i>
+                    <div class="bg-purple-100 rounded-full p-3">
+                        <i class="fas fa-chart-pie text-purple-600 text-xl"></i>
                     </div>
                 </div>
+                <p class="text-xs text-gray-400 mt-2">Expenses: <?php echo number_format($total_expenses, 0); ?> RWF</p>
+            </div>
+        </div>
+
+        <!-- Overdue Tasks Card -->
+        <div class="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border-l-4 border-red-500">
+            <div class="p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-red-600 uppercase tracking-wide">Overdue Tasks</p>
+                        <p class="text-2xl font-bold text-gray-800 mt-2"><?php echo $overdue_tasks; ?></p>
+                    </div>
+                    <div class="bg-red-100 rounded-full p-3">
+                        <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-400 mt-2">Pending: <?php echo $pending_tasks; ?> tasks</p>
             </div>
         </div>
     </div>
@@ -328,17 +366,18 @@ include '../../includes/sidebar.php';
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         <!-- Recent Projects -->
         <div class="bg-white rounded-xl shadow-md overflow-hidden">
-            <div class="bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-4">
-                <h5 class="text-white font-semibold text-lg">Recent Projects</h5>
+            <div class="bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-4 flex justify-between items-center">
+                <h5 class="text-white font-semibold text-lg">My Projects</h5>
+                <a href="projects.php" class="text-purple-200 text-xs hover:text-white transition"><i class="fas fa-external-link-alt mr-1"></i> View All</a>
             </div>
             <div class="p-6">
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50">
                             <tr>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Project Name</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Project</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Start Date</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Budget</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
                             </tr>
                         </thead>
@@ -346,7 +385,7 @@ include '../../includes/sidebar.php';
                             <?php if(count($recent_projects) > 0): ?>
                                 <?php foreach($recent_projects as $project): ?>
                                 <tr class="hover:bg-gray-50 transition-colors">
-                                    <td class="px-4 py-3 text-sm text-gray-900"><?php echo htmlspecialchars($project['project_name']); ?></td>
+                                    <td class="px-4 py-3 text-sm text-gray-900 font-medium"><?php echo htmlspecialchars($project['project_name']); ?></td>
                                     <td class="px-4 py-3">
                                         <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full 
                                             <?php 
@@ -357,7 +396,7 @@ include '../../includes/sidebar.php';
                                             <?php echo ucfirst($project['status']); ?>
                                         </span>
                                     </td>
-                                    <td class="px-4 py-3 text-sm text-gray-500"><?php echo date('M d, Y', strtotime($project['start_date'])); ?></td>
+                                    <td class="px-4 py-3 text-sm text-gray-600"><?php echo number_format(floatval($project['budget'] ?? 0), 0); ?> RWF</td>
                                     <td class="px-4 py-3">
                                         <a href="projects.php?view=<?php echo $project['id']; ?>" 
                                            class="inline-flex items-center px-3 py-1 bg-teal-100 text-teal-700 rounded-md hover:bg-teal-200 transition-colors text-sm">
@@ -368,45 +407,37 @@ include '../../includes/sidebar.php';
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="4" class="px-4 py-3 text-center text-gray-500">No projects found</td>
+                                    <td colspan="4" class="px-4 py-3 text-center text-gray-500">No projects yet</td>
                                 </tr>
                             <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
-                <?php if($total_projects > 5): ?>
-                <div class="mt-4 text-center">
-                    <a href="projects.php" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm">
-                        View All Projects <i class="fas fa-arrow-right ml-2"></i>
-                    </a>
-                </div>
-                <?php endif; ?>
             </div>
         </div>
 
         <!-- Recent Tasks -->
         <div class="bg-white rounded-xl shadow-md overflow-hidden">
-            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4">
-                <h5 class="text-white font-semibold text-lg">Recent Tasks</h5>
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-4 flex justify-between items-center">
+                <h5 class="text-white font-semibold text-lg">Team Tasks</h5>
+                <a href="tasks.php" class="text-blue-200 text-xs hover:text-white transition"><i class="fas fa-external-link-alt mr-1"></i> Manage All</a>
             </div>
             <div class="p-6">
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200">
                         <thead class="bg-gray-50">
                             <tr>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Task Name</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Project</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Task</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned To</th>
                                 <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Due Date</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Deadline</th>
                             </tr>
                         </thead>
                         <tbody class="bg-white divide-y divide-gray-200">
                             <?php if(count($recent_tasks) > 0): ?>
                                 <?php foreach($recent_tasks as $task): ?>
                                 <tr class="hover:bg-gray-50 transition-colors">
-                                    <td class="px-4 py-3 text-sm text-gray-900"><?php echo htmlspecialchars($task['task_name']); ?></td>
-                                    <td class="px-4 py-3 text-sm text-gray-600"><?php echo htmlspecialchars($task['project_name']); ?></td>
+                                    <td class="px-4 py-3 text-sm text-gray-900 font-medium"><?php echo htmlspecialchars($task['task_name']); ?></td>
                                     <td class="px-4 py-3 text-sm text-gray-600"><?php echo htmlspecialchars($task['assigned_to_name'] ?? 'Unassigned'); ?></td>
                                     <td class="px-4 py-3">
                                         <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full 
@@ -426,12 +457,12 @@ include '../../includes/sidebar.php';
                                         
                                         if($task['status'] != 'completed') {
                                             if($due_date < $today) {
-                                                echo '<span class="text-red-600 font-semibold">Overdue</span>';
+                                                echo '<span class="text-red-600 font-semibold"><i class="fas fa-exclamation-circle mr-1"></i>Overdue</span>';
                                             } else {
                                                 echo '<span class="text-orange-600">' . $interval->days . ' days left</span>';
                                             }
                                         } else {
-                                            echo '<span class="text-gray-500">' . date('M d, Y', strtotime($task['due_date'])) . '</span>';
+                                            echo '<span class="text-gray-400"><i class="fas fa-check-circle mr-1 text-green-500"></i>Done</span>';
                                         }
                                         ?>
                                     </td>
@@ -439,16 +470,11 @@ include '../../includes/sidebar.php';
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="5" class="px-4 py-3 text-center text-gray-500">No tasks found</td>
+                                    <td colspan="4" class="px-4 py-3 text-center text-gray-500">No tasks assigned yet</td>
                                 </tr>
                             <?php endif; ?>
                         </tbody>
                     </table>
-                </div>
-                <div class="mt-4 text-center">
-                    <a href="tasks.php" class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm">
-                        Manage All Tasks <i class="fas fa-arrow-right ml-2"></i>
-                    </a>
                 </div>
             </div>
         </div>
@@ -515,20 +541,20 @@ include '../../includes/sidebar.php';
         <div class="p-6">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <a href="projects.php?action=create" 
-                   class="flex items-center justify-center px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all duration-300 transform hover:scale-105">
-                    <i class="fas fa-plus-circle mr-2"></i> Create New Project
+                   class="flex items-center justify-center px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all duration-300 transform hover:scale-105 shadow-sm">
+                    <i class="fas fa-plus-circle mr-2"></i> New Project
                 </a>
                 <a href="tasks.php?action=create" 
-                   class="flex items-center justify-center px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all duration-300 transform hover:scale-105">
-                    <i class="fas fa-tasks mr-2"></i> Assign New Task
+                   class="flex items-center justify-center px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all duration-300 transform hover:scale-105 shadow-sm">
+                    <i class="fas fa-tasks mr-2"></i> Assign Task
                 </a>
-                <a href="workers.php" 
-                   class="flex items-center justify-center px-4 py-3 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-all duration-300 transform hover:scale-105">
-                    <i class="fas fa-users mr-2"></i> Manage Workers
+                <a href="attendance.php" 
+                   class="flex items-center justify-center px-4 py-3 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-all duration-300 transform hover:scale-105 shadow-sm">
+                    <i class="fas fa-calendar-check mr-2"></i> View Attendance
                 </a>
-                <a href="reports.php" 
-                   class="flex items-center justify-center px-4 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-all duration-300 transform hover:scale-105">
-                    <i class="fas fa-chart-line mr-2"></i> Generate Reports
+                <a href="salary.php" 
+                   class="flex items-center justify-center px-4 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-all duration-300 transform hover:scale-105 shadow-sm">
+                    <i class="fas fa-coins mr-2"></i> Payroll
                 </a>
             </div>
         </div>

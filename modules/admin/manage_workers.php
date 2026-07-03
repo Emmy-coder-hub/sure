@@ -31,11 +31,13 @@ if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQU
         
         if ($check->rowCount() > 0) {
             $stmt = $db->prepare("UPDATE workers SET daily_rate = ? WHERE user_id = ?");
+            $ok = $stmt->execute([$daily_rate, $worker_id]);
         } else {
             $stmt = $db->prepare("INSERT INTO workers (user_id, daily_rate, status) VALUES (?, ?, 'active')");
+            $ok = $stmt->execute([$worker_id, $daily_rate]);
         }
         
-        if ($stmt->execute([$daily_rate, $worker_id])) {
+        if ($ok) {
             echo json_encode(['success' => true, 'message' => 'Salary updated successfully']);
         } else {
             echo json_encode(['success' => false, 'message' => 'Failed to update salary']);
@@ -49,7 +51,7 @@ if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQU
         $stmt = $db->prepare("SELECT u.*, COALESCE(w.daily_rate, 25000) as daily_rate 
                                FROM users u 
                                LEFT JOIN workers w ON w.user_id = u.id 
-                               WHERE u.id = :id AND u.role = 'worker'");
+                                 WHERE u.id = :id AND " . staffRoleFilter('u') . ");
         $stmt->bindParam(":id", $id);
         $stmt->execute();
         $worker = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -97,16 +99,16 @@ if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
         $stmt1->execute();
         
         // Then delete from users
-        $query = "DELETE FROM users WHERE id = :id AND role = 'worker'";
+        $query = "DELETE FROM users WHERE id = :id AND " . staffRoleFilter('');
         $stmt = $db->prepare($query);
         $stmt->bindParam(":id", $delete_id);
         if ($stmt->execute()) {
-            $success = "Worker deleted successfully!";
+            $success = "Staff deleted successfully!";
         } else {
-            $error = "Failed to delete worker.";
+            $error = "Failed to delete staff.";
         }
     } catch (PDOException $e) {
-        $error = "Error deleting worker: " . $e->getMessage();
+        $error = "Error deleting staff: " . $e->getMessage();
     }
 }
 
@@ -119,10 +121,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_worker'])) {
     $address = trim($_POST['address']);
     $department = trim($_POST['department']);
     $employee_id = trim($_POST['employee_id']);
+    if (empty($employee_id)) {
+        $count = $db->query("SELECT COUNT(*) FROM users")->fetchColumn();
+        $employee_id = 'SE-' . str_pad($count + 1, 4, '0', STR_PAD_LEFT);
+    }
     $daily_rate = floatval($_POST['daily_rate']);
     $hire_date = $_POST['hire_date'];
     $status = $_POST['status'];
     $password = $_POST['password'] ?? '';
+    $role = canManageManagers() ? ($_POST['role'] ?? 'worker') : 'worker';
     
     if (empty($full_name) || empty($email)) {
         $error = "Please fill in all required fields.";
@@ -151,13 +158,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_worker'])) {
                     $check_worker->execute([$worker_id]);
                     if ($check_worker->rowCount() > 0) {
                         $update_rate = $db->prepare("UPDATE workers SET daily_rate = ? WHERE user_id = ?");
+                        $update_rate->execute([$daily_rate, $worker_id]);
                     } else {
                         $update_rate = $db->prepare("INSERT INTO workers (user_id, daily_rate, status) VALUES (?, ?, ?)");
+                        $update_rate->execute([$worker_id, $daily_rate, $status]);
                     }
-                    $update_rate->execute([$daily_rate, $worker_id, $status]);
-                    $success = "Worker updated successfully!";
+                    $success = "Staff updated successfully!";
                 } else {
-                    $error = "Failed to update worker.";
+                    $error = "Failed to update staff.";
                 }
             } else {
                 // Check if email exists
@@ -173,7 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_worker'])) {
                     $hashed_password = password_hash($password, PASSWORD_DEFAULT);
                     $username = strtolower(str_replace(' ', '_', $full_name)) . rand(100, 999);
                     $query = "INSERT INTO users (username, email, password, full_name, phone, address, role, department, employee_id, hire_date, status, created_at) 
-                              VALUES (:username, :email, :password, :full_name, :phone, :address, 'worker', :department, :employee_id, :hire_date, :status, NOW())";
+                              VALUES (:username, :email, :password, :full_name, :phone, :address, :role, :department, :employee_id, :hire_date, :status, NOW())";
                     $stmt = $db->prepare($query);
                     $stmt->bindParam(":username", $username);
                     $stmt->bindParam(":email", $email);
@@ -185,15 +193,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_worker'])) {
                     $stmt->bindParam(":employee_id", $employee_id);
                     $stmt->bindParam(":hire_date", $hire_date);
                     $stmt->bindParam(":status", $status);
+                    $stmt->bindParam(":role", $role);
                     
                     if ($stmt->execute()) {
                         $user_id = $db->lastInsertId();
                         // Add to workers table
                         $insert_worker = $db->prepare("INSERT INTO workers (user_id, daily_rate, status) VALUES (?, ?, ?)");
                         $insert_worker->execute([$user_id, $daily_rate, $status]);
-                        $success = "Worker added successfully!";
+                        $success = ucfirst($role) . " added successfully!";
                     } else {
-                        $error = "Failed to save worker.";
+                        $error = "Failed to save " . $role . ".";
                     }
                 }
             }
@@ -210,7 +219,7 @@ if (isset($_GET['edit']) && is_numeric($_GET['edit'])) {
     $stmt = $db->prepare("SELECT u.*, COALESCE(w.daily_rate, 25000) as daily_rate 
                            FROM users u 
                            LEFT JOIN workers w ON w.user_id = u.id 
-                           WHERE u.id = :id AND u.role = 'worker'");
+                             WHERE u.id = :id AND " . staffRoleFilter('u') . ");
     $stmt->bindParam(":id", $edit_id);
     $stmt->execute();
     $edit_worker = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -224,7 +233,7 @@ $status_filter = isset($_GET['status']) ? $_GET['status'] : '';
 $query = "SELECT u.*, COALESCE(w.daily_rate, 25000) as daily_rate 
           FROM users u 
           LEFT JOIN workers w ON w.user_id = u.id 
-          WHERE u.role = 'worker'";
+          WHERE " . staffRoleFilter('u');
 if (!empty($search)) {
     $query .= " AND (u.full_name LIKE :search OR u.email LIKE :search OR u.employee_id LIKE :search)";
 }
@@ -276,8 +285,8 @@ include '../../includes/sidebar.php';
 
 <div class="p-6">
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-800">Worker Management</h1>
-        <p class="text-gray-500">Manage workers, track performance, and set daily wages</p>
+        <h1 class="text-2xl font-bold text-gray-800">Staff Management</h1>
+        <p class="text-gray-500">Manage workers and managers, track performance, and set daily wages</p>
     </div>
 
     <?php if($success): ?>
@@ -422,12 +431,22 @@ include '../../includes/sidebar.php';
                     </select>
                 </div>
                 <div>
+                    <label class="block text-sm font-medium mb-1">Role</label>
+                    <select name="role" class="w-full border rounded-lg px-3 py-2" <?php echo $edit_worker ? 'disabled' : ''; ?>>
+                        <option value="worker" <?php echo ($edit_worker['role'] ?? 'worker') == 'worker' ? 'selected' : ''; ?>>Worker</option>
+                        <?php if(canManageManagers()): ?>
+                        <option value="manager" <?php echo ($edit_worker['role'] ?? '') == 'manager' ? 'selected' : ''; ?>>Manager</option>
+                        <?php endif; ?>
+                    </select>
+                    <?php if($edit_worker): ?><input type="hidden" name="role" value="<?php echo $edit_worker['role']; ?>"><?php endif; ?>
+                </div>
+                <div>
                     <label class="block text-sm font-medium mb-1">Employee ID</label>
                     <input type="text" name="employee_id" value="<?php echo htmlspecialchars($edit_worker['employee_id'] ?? ''); ?>" class="w-full border rounded-lg px-3 py-2">
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-1">Daily Rate (RWF)</label>
-                    <input type="number" name="daily_rate" value="<?php echo $edit_worker['daily_rate'] ?? 25000; ?>" class="w-full border rounded-lg px-3 py-2" step="1000">
+                    <input type="number" name="daily_rate" value="<?php echo $edit_worker['daily_rate'] ?? 25000; ?>" class="w-full border rounded-lg px-3 py-2" step="1">
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-1">Hire Date</label>
@@ -448,7 +467,7 @@ include '../../includes/sidebar.php';
                 <?php endif; ?>
             </div>
             <div class="flex gap-3 mt-6">
-                <button type="submit" class="btn-primary flex-1">Save Worker</button>
+                <button type="submit" class="btn-primary flex-1">Save Staff</button>
                 <button type="button" onclick="closeModal()" class="btn-secondary flex-1">Cancel</button>
             </div>
         </form>
@@ -463,7 +482,7 @@ include '../../includes/sidebar.php';
             <input type="hidden" id="salaryWorkerId">
             <div class="mb-4">
                 <label class="block text-sm font-medium mb-2">Worker: <span id="salaryWorkerName" class="font-bold"></span></label>
-                <input type="number" id="salaryAmount" class="w-full border rounded-lg px-3 py-2" step="1000">
+                <input type="number" id="salaryAmount" class="w-full border rounded-lg px-3 py-2" step="1">
             </div>
             <div class="flex gap-3">
                 <button onclick="saveSalary()" class="btn-primary flex-1">Save Rate</button>

@@ -14,7 +14,7 @@ try {
     $ongoing_projects = $db->query("SELECT COUNT(*) FROM projects WHERE status = 'ongoing'")->fetchColumn();
 
     // Total workers
-    $total_workers = $db->query("SELECT COUNT(*) FROM users WHERE role = 'worker' AND status = 'active'")->fetchColumn();
+    $total_workers = $db->query("SELECT COUNT(*) FROM users WHERE " . staffRoleFilter('') . " AND status = 'active'")->fetchColumn();
 
     // Pending tasks
     $pending_tasks = $db->query("SELECT COUNT(*) FROM tasks WHERE status = 'pending'")->fetchColumn();

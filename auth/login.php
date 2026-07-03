@@ -13,7 +13,7 @@ if (isset($_SESSION['user_id'])) {
     if ($role == 'admin' || in_array($role, $boss_roles)) {
         header("Location: ../modules/admin/dashboard.php");
     } elseif ($role == 'manager') {
-        header("Location: ../modules/manager/dashboard.php");
+        header("Location: ../modules/manager/index.php");
     } elseif ($role == 'supervisor') {
         header("Location: ../modules/supervisor/dashboard.php");
     } elseif ($role == 'worker') {
@@ -185,7 +185,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
                 switch($user['role']) {
                     case 'admin': case 'owner': case 'ceo': case 'vice_ceo': case 'comptable':
                         header("Location: ../modules/admin/dashboard.php"); break;
-                    case 'manager': header("Location: ../modules/manager/dashboard.php"); break;
+                    case 'manager': header("Location: ../modules/manager/index.php"); break;
                     case 'supervisor': header("Location: ../modules/supervisor/dashboard.php"); break;
                     case 'worker': header("Location: ../modules/worker/dashboard.php"); break;
                 }
