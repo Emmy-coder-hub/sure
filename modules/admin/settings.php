@@ -20,7 +20,7 @@ try {
         id INT PRIMARY KEY DEFAULT 1,
         company_name VARCHAR(200) DEFAULT 'Sure Engineering Group Ltd',
         company_email VARCHAR(100) DEFAULT 'info@sureengineering.rw',
-        company_phone VARCHAR(50) DEFAULT '+250788498305',
+        company_phone VARCHAR(50) DEFAULT '+250788564847',
         company_address TEXT,
         company_logo VARCHAR(255) DEFAULT 'default.png',
         currency VARCHAR(10) DEFAULT 'RWF',
@@ -31,18 +31,18 @@ try {
         backup_enabled TINYINT DEFAULT 1,
         maintenance_mode TINYINT DEFAULT 0,
         brochure_path VARCHAR(500) DEFAULT '',
-        fab_instagram VARCHAR(500) DEFAULT 'https://instagram.com/sureengineering',
-        fab_whatsapp VARCHAR(500) DEFAULT 'https://wa.me/250795457310',
-        fab_phone VARCHAR(500) DEFAULT 'tel:+250795457310',
+        fab_instagram VARCHAR(500) DEFAULT 'https://instagram.com/sure_engineering_group_ltd.37',
+        fab_whatsapp VARCHAR(500) DEFAULT 'https://wa.me/250788564847',
+        fab_phone VARCHAR(500) DEFAULT 'tel:+250788564847',
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     )");
 } catch (PDOException $e) {
     // Table might already exist
 }
 try { $db->exec("ALTER TABLE settings ADD COLUMN brochure_path VARCHAR(500) DEFAULT ''"); } catch (Exception $e) {}
-try { $db->exec("ALTER TABLE settings ADD COLUMN fab_instagram VARCHAR(500) DEFAULT 'https://instagram.com/sureengineering'"); } catch (Exception $e) {}
-try { $db->exec("ALTER TABLE settings ADD COLUMN fab_whatsapp VARCHAR(500) DEFAULT 'https://wa.me/250795457310'"); } catch (Exception $e) {}
-try { $db->exec("ALTER TABLE settings ADD COLUMN fab_phone VARCHAR(500) DEFAULT 'tel:+250795457310'"); } catch (Exception $e) {}
+try { $db->exec("ALTER TABLE settings ADD COLUMN fab_instagram VARCHAR(500) DEFAULT 'https://instagram.com/sure_engineering_group_ltd.37'"); } catch (Exception $e) {}
+try { $db->exec("ALTER TABLE settings ADD COLUMN fab_whatsapp VARCHAR(500) DEFAULT 'https://wa.me/250788564847'"); } catch (Exception $e) {}
+try { $db->exec("ALTER TABLE settings ADD COLUMN fab_phone VARCHAR(500) DEFAULT 'tel:+250788564847'"); } catch (Exception $e) {}
 
 // Get current settings
 $settings = [];
@@ -57,7 +57,7 @@ if ($stmt->rowCount() > 0) {
     $default_settings = [
         'company_name' => 'Sure Engineering Group Ltd',
         'company_email' => 'info@sureengineering.rw',
-        'company_phone' => '+250788498305',
+        'company_phone' => '+250788564847',
         'company_address' => 'Kigali - Rwanda',
         'company_logo' => 'default.png',
         'currency' => 'RWF',
@@ -87,16 +87,16 @@ if ($stmt->rowCount() > 0) {
         ':backup_enabled' => $default_settings['backup_enabled'],
         ':maintenance_mode' => $default_settings['maintenance_mode'],
         ':brochure_path' => '',
-        ':fab_instagram' => 'https://instagram.com/sureengineering',
-        ':fab_whatsapp' => 'https://wa.me/250795457310',
-        ':fab_phone' => 'tel:+250795457310'
+        ':fab_instagram' => 'https://instagram.com/sure_engineering_group_ltd.37',
+        ':fab_whatsapp' => 'https://wa.me/250788564847',
+        ':fab_phone' => 'tel:+250788564847'
     ]);
     
     $settings = array_merge($default_settings, [
         'brochure_path' => '',
-        'fab_instagram' => 'https://instagram.com/sureengineering',
-        'fab_whatsapp' => 'https://wa.me/250795457310',
-        'fab_phone' => 'tel:+250795457310'
+        'fab_instagram' => 'https://instagram.com/sure_engineering_group_ltd.37',
+        'fab_whatsapp' => 'https://wa.me/250788564847',
+        'fab_phone' => 'tel:+250788564847'
     ]);
 }
 
@@ -434,15 +434,15 @@ include '../../includes/sidebar.php';
                 <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;">
                     <div class="form-group">
                         <label>FAB Instagram URL</label>
-                        <input type="text" name="fab_instagram" class="form-control" value="<?php echo htmlspecialchars($settings['fab_instagram'] ?? 'https://instagram.com/sureengineering'); ?>">
+                        <input type="text" name="fab_instagram" class="form-control" value="<?php echo htmlspecialchars($settings['fab_instagram'] ?? 'https://instagram.com/sure_engineering_group_ltd.37'); ?>">
                     </div>
                     <div class="form-group">
                         <label>FAB WhatsApp URL</label>
-                        <input type="text" name="fab_whatsapp" class="form-control" value="<?php echo htmlspecialchars($settings['fab_whatsapp'] ?? 'https://wa.me/250795457310'); ?>">
+                        <input type="text" name="fab_whatsapp" class="form-control" value="<?php echo htmlspecialchars($settings['fab_whatsapp'] ?? 'https://wa.me/250788564847'); ?>">
                     </div>
                     <div class="form-group">
                         <label>FAB Phone URL</label>
-                        <input type="text" name="fab_phone" class="form-control" value="<?php echo htmlspecialchars($settings['fab_phone'] ?? 'tel:+250795457310'); ?>">
+                        <input type="text" name="fab_phone" class="form-control" value="<?php echo htmlspecialchars($settings['fab_phone'] ?? 'tel:+250788564847'); ?>">
                     </div>
                 </div>
                 <div class="flex justify-end pt-4">

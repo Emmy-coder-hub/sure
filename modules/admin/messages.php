@@ -1234,7 +1234,7 @@ function sendMessageAjax() {
     const message = input.value.trim();
     if (!message || !receiverId) return;
     
-    fetch('message_ajax.php', {
+    fetch('../admin/message_ajax.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: 'action=send&receiver_id=' + receiverId + '&message=' + encodeURIComponent(message)
@@ -1258,7 +1258,7 @@ function loadMessages() {
     const receiverId = document.getElementById('chatReceiverId').value;
     if (!container || !receiverId) return;
     
-    fetch('message_ajax.php?action=poll&chat=' + receiverId)
+    fetch('../admin/message_ajax.php?action=poll&chat=' + receiverId)
         .then(res => res.json())
         .then(data => {
             if (!data.success) return;
@@ -1415,7 +1415,7 @@ function saveEdit(msgId) {
     const newText = input.value.trim();
     if (!newText) return;
 
-    fetch('message_ajax.php', {
+    fetch('../admin/message_ajax.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: 'action=edit&message_id=' + msgId + '&message=' + encodeURIComponent(newText)
@@ -1458,7 +1458,7 @@ function confirmDelete(mode) {
     if (!deleteTargetId) return;
     const msgId = deleteTargetId;
 
-    fetch('message_ajax.php', {
+    fetch('../admin/message_ajax.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: 'action=delete&message_id=' + msgId + '&mode=' + mode
@@ -1506,7 +1506,7 @@ function htmlEscape(str) {
         const receiverId = document.getElementById('chatReceiverId').value;
         if (!receiverId) return;
         
-        fetch('message_ajax.php?action=poll&chat=' + receiverId)
+        fetch('../admin/message_ajax.php?action=poll&chat=' + receiverId)
             .then(res => res.json())
             .then(data => {
                 if (!data.success) return;

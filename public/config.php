@@ -91,6 +91,8 @@ $services_hero = section('services_hero', $data);
 $about_hero = section('about_hero', $data);
 $home_projects_title = section('home_projects_title', $data);
 $home_about_short = section('home_about_short', $data);
+$home_about_us = section('home_about_us', $data);
+$home_blog = section('home_blog', $data);
 
 $about_gallery = section_images($about);
 $about_hero_gallery = section_images($about_hero);
@@ -137,9 +139,16 @@ try {
 } catch (Exception $e) {
     $site_settings = [];
 }
-$fab_instagram = $site_settings['fab_instagram'] ?? 'https://instagram.com/sureengineering';
-$fab_whatsapp = $site_settings['fab_whatsapp'] ?? 'https://wa.me/250795457310';
-$fab_phone = $site_settings['fab_phone'] ?? 'tel:+250795457310';
+
+// Latest 3 blogs from DB for homepage
+try {
+    $home_blogs = $pdo->query("SELECT * FROM blogs WHERE is_active = 1 ORDER BY created_at DESC LIMIT 3")->fetchAll(PDO::FETCH_ASSOC);
+} catch (Exception $e) {
+    $home_blogs = [];
+}
+$fab_instagram = $footer_data['fab']['instagram'] ?? ($site_settings['fab_instagram'] ?? 'https://instagram.com/sure_engineering_group_ltd.37');
+$fab_whatsapp = $footer_data['fab']['whatsapp'] ?? ($site_settings['fab_whatsapp'] ?? 'https://wa.me/250788564847');
+$fab_phone = $footer_data['fab']['phone'] ?? ($site_settings['fab_phone'] ?? 'tel:+250788564847');
 $brochure_path = $site_settings['brochure_path'] ?? '';
 
 $site_url = 'http://localhost/construction-management-rwanda';

@@ -101,14 +101,19 @@ $material_count = $db->query("SELECT COUNT(*) FROM materials")->fetchColumn();
 $salary_total = $db->query("SELECT COALESCE(SUM(CASE WHEN a.status IN ('present','late') THEN COALESCE(a.daily_rate, w.daily_rate, 0) WHEN a.status = 'half_day' THEN COALESCE(a.daily_rate, w.daily_rate, 0) * 0.5 ELSE 0 END), 0) FROM attendance a LEFT JOIN workers w ON w.user_id = a.user_id WHERE a.status IN ('present','late','half_day')")->fetchColumn();
 $salary_count = $db->query("SELECT COUNT(DISTINCT a.user_id) FROM attendance a WHERE a.status IN ('present','late','half_day')")->fetchColumn();
 
-// 4. All expenses by source type
+// 4. Salary paid (disbursed) from salary_payments
+$salary_paid_total = $db->query("SELECT COALESCE(SUM(amount), 0) FROM salary_payments")->fetchColumn();
+
+// 5. All expenses by source type
 $expense_sources = [
     ['source' => 'Expenses (Direct)', 'total' => (float)$expense_total, 'count' => array_sum(array_column($expense_by_cat, 'count'))],
     ['source' => 'Materials', 'total' => (float)$material_total, 'count' => (int)$material_count],
-    ['source' => 'Salaries & Wages', 'total' => (float)$salary_total, 'count' => (int)$salary_count],
+    ['source' => 'Salaries & Wages (Earned)', 'total' => (float)$salary_total, 'count' => (int)$salary_count],
+    ['source' => 'Salaries (Disbursed)', 'total' => (float)$salary_paid_total, 'count' => 0],
 ];
 
 $all_expenses_total = array_sum(array_column($expense_sources, 'total'));
+$salary_paid_budget_total = (float)$salary_paid_total;
 $net_position = (float)$income_total - $all_expenses_total;
 
 // Per-project finances
@@ -278,7 +283,7 @@ include '../../includes/sidebar.php';
                 <h3 class="font-semibold text-gray-800 mb-4">Expense Sources</h3>
                 <?php 
                 $es_total = array_sum(array_column($expense_sources, 'total'));
-                $es_colors = ['#3b82f6', '#f97316', '#8b5cf6'];
+                $es_colors = ['#3b82f6', '#f97316', '#8b5cf6', '#ef4444'];
                 foreach($expense_sources as $i => $es):
                     $es_pct = $es_total > 0 ? round(($es['total'] / $es_total) * 100, 1) : 0;
                 ?>
@@ -377,9 +382,14 @@ include '../../includes/sidebar.php';
                         <p class="text-xs text-gray-400">Inventory value (qty &times; unit price)</p>
                     </div>
                     <div class="border rounded-lg p-4">
-                        <p class="text-sm text-gray-500">Salaries & Wages</p>
+                        <p class="text-sm text-gray-500">Salaries & Wages (Earned)</p>
                         <p class="text-xl font-bold text-purple-600"><?php echo number_format($salary_total); ?> RWF</p>
                         <p class="text-xs text-gray-400">From attendance records</p>
+                    </div>
+                    <div class="border rounded-lg p-4">
+                        <p class="text-sm text-gray-500">Salaries (Disbursed)</p>
+                        <p class="text-xl font-bold text-red-600"><?php echo number_format($salary_paid_total); ?> RWF</p>
+                        <p class="text-xs text-gray-400">Actual payments to workers</p>
                     </div>
                 </div>
             </div>

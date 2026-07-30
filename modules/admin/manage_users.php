@@ -22,10 +22,7 @@ function generateEmployeeId($role, $department, $db) {
         'manager' => 'MGR',
         'supervisor' => 'SPV',
         'worker' => 'WRK',
-        'owner' => 'OWN',
-        'ceo' => 'CEO',
-        'vice_ceo' => 'VCE',
-        'comptable' => 'CPT'
+
     ];
     
     $dept_prefixes = [
@@ -315,10 +312,7 @@ include '../../includes/sidebar.php';
                     <option value="manager" <?php echo $role_filter == 'manager' ? 'selected' : ''; ?>>Manager</option>
                     <option value="supervisor" <?php echo $role_filter == 'supervisor' ? 'selected' : ''; ?>>Supervisor</option>
                     <option value="worker" <?php echo $role_filter == 'worker' ? 'selected' : ''; ?>>Worker</option>
-                    <option value="owner" <?php echo $role_filter == 'owner' ? 'selected' : ''; ?>>Owner</option>
-                    <option value="ceo" <?php echo $role_filter == 'ceo' ? 'selected' : ''; ?>>CEO</option>
-                    <option value="vice_ceo" <?php echo $role_filter == 'vice_ceo' ? 'selected' : ''; ?>>Vice CEO</option>
-                    <option value="comptable" <?php echo $role_filter == 'comptable' ? 'selected' : ''; ?>>Comptable</option>
+
                 </select>
                 <button type="submit" class="bg-gray-100 border border-l-0 border-gray-300 rounded-r-xl px-4 py-2 text-sm hover:bg-gray-200 ml-1">
                     <i class="fas fa-filter text-gray-500"></i>
@@ -371,18 +365,12 @@ include '../../includes/sidebar.php';
                                             'manager' => 'bg-blue-100 text-blue-700',
                                             'supervisor' => 'bg-purple-100 text-purple-700',
                                             'worker' => 'bg-gray-100 text-gray-700',
-                                            'owner' => 'bg-yellow-100 text-yellow-700',
-                                            'ceo' => 'bg-indigo-100 text-indigo-700',
-                                            'vice_ceo' => 'bg-pink-100 text-pink-700',
-                                            'comptable' => 'bg-teal-100 text-teal-700'
                                         ];
                                         echo $role_colors[$user['role']] ?? 'bg-gray-100 text-gray-700';
                                     ?>">
                                     <?php
                                         $role_names = [
                                             'admin' => 'Admin', 'manager' => 'Manager', 'supervisor' => 'Supervisor',
-                                            'worker' => 'Worker', 'owner' => 'Owner', 'ceo' => 'CEO',
-                                            'vice_ceo' => 'Vice CEO', 'comptable' => 'Comptable'
                                         ];
                                         echo $role_names[$user['role']] ?? ucfirst($user['role']);
                                     ?>
@@ -464,10 +452,7 @@ include '../../includes/sidebar.php';
                     <option value="supervisor">Supervisor</option>
                     <option value="manager">Manager</option>
                     <option value="admin">Admin</option>
-                    <option value="owner">Owner</option>
-                    <option value="ceo">CEO</option>
-                    <option value="vice_ceo">Vice CEO</option>
-                    <option value="comptable">Comptable</option>
+
                 </select>
             </div>
             
@@ -593,7 +578,7 @@ include '../../includes/sidebar.php';
             return data.employee_id;
         } catch (error) {
             console.error('Error generating employee ID:', error);
-            const prefixes = { 'admin': 'ADM', 'manager': 'MGR', 'supervisor': 'SPV', 'worker': 'WRK', 'owner': 'OWN', 'ceo': 'CEO', 'vice_ceo': 'VCE', 'comptable': 'CPT' };
+            const prefixes = { 'admin': 'ADM', 'manager': 'MGR', 'supervisor': 'SPV', 'worker': 'WRK' };
             const dept_prefixes = { 'construction': 'CON', 'electrical': 'ELE', 'plumbing': 'PLB', 'painting': 'PNT', 'carpentry': 'CRP', 'management': 'MGT', 'administration': 'ADM' };
             const rolePrefix = prefixes[role] || 'WRK';
             const deptPrefix = dept_prefixes[department] || 'GEN';

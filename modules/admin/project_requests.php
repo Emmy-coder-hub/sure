@@ -90,32 +90,23 @@ if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
 // Mark notifications as read
 $db->exec("UPDATE notifications SET is_read = 1 WHERE type = 'project' AND link = 'project_requests.php' AND is_read = 0");
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Project Requests | Admin</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>* { font-family: 'Inter', sans-serif; }</style>
-</head>
-<body class="bg-gray-50">
-    <div class="flex h-screen overflow-hidden">
-        <?php include_once '../../includes/sidebar.php'; ?>
-        <div class="flex-1 flex flex-col overflow-hidden">
-            <?php include_once '../../includes/header.php'; ?>
-            <main class="flex-1 overflow-y-auto p-6">
-                <div class="max-w-7xl mx-auto">
-                    <div class="flex items-center justify-between mb-6">
-                        <div>
-                            <h1 class="text-2xl font-bold text-gray-800">Project Requests</h1>
-                            <p class="text-gray-500 text-sm mt-1">Manage client project inquiries</p>
-                        </div>
-                    </div>
+<?php include '../../includes/header.php'; ?>
+<?php include '../../includes/sidebar.php'; ?>
+<div class="top-bar bg-white border-b border-gray-200 px-5 py-3 flex justify-between items-center sticky top-0 z-10">
+    <h1 class="text-lg font-semibold text-gray-800">Project Requests</h1>
+    <div class="flex items-center space-x-4">
+        <i class="fas fa-bell text-gray-400 cursor-pointer hover:text-gray-600"></i>
+        <div class="flex items-center space-x-2">
+            <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                <i class="fas fa-user text-gray-500 text-sm"></i>
+            </div>
+            <span class="text-sm text-gray-700 hidden sm:block"><?php echo htmlspecialchars($_SESSION['full_name']); ?></span>
+        </div>
+    </div>
+</div>
 
-                    <?php if ($error): ?>
+<div class="p-5">
+    <?php if ($error): ?>
                     <div class="bg-red-100 border border-red-300 text-red-700 px-4 py-3 rounded-lg mb-4"><?php echo htmlspecialchars($error); ?></div>
                     <?php endif; ?>
                     <?php if ($success): ?>
@@ -195,10 +186,7 @@ foreach ($requests as $req):
                             </table>
                         </div>
                     </div>
-                </div>
-            </main>
-        </div>
-    </div>
+</div>
 
     <!-- View Modal -->
     <div id="viewModal" class="fixed inset-0 bg-black/50 flex items-center justify-center hidden z-50">
@@ -244,5 +232,4 @@ foreach ($requests as $req):
         if (e.target === this) closeModal();
     });
     </script>
-</body>
-</html>
+<?php include '../../includes/footer.php'; ?>

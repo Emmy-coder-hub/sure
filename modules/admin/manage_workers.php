@@ -51,7 +51,7 @@ if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQU
         $stmt = $db->prepare("SELECT u.*, COALESCE(w.daily_rate, 25000) as daily_rate 
                                FROM users u 
                                LEFT JOIN workers w ON w.user_id = u.id 
-                                 WHERE u.id = :id AND " . staffRoleFilter('u') . ");
+                                  WHERE u.id = :id AND " . staffRoleFilter('u'));
         $stmt->bindParam(":id", $id);
         $stmt->execute();
         $worker = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -219,7 +219,7 @@ if (isset($_GET['edit']) && is_numeric($_GET['edit'])) {
     $stmt = $db->prepare("SELECT u.*, COALESCE(w.daily_rate, 25000) as daily_rate 
                            FROM users u 
                            LEFT JOIN workers w ON w.user_id = u.id 
-                             WHERE u.id = :id AND " . staffRoleFilter('u') . ");
+                              WHERE u.id = :id AND " . staffRoleFilter('u'));
     $stmt->bindParam(":id", $edit_id);
     $stmt->execute();
     $edit_worker = $stmt->fetch(PDO::FETCH_ASSOC);

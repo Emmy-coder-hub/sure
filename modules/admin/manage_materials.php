@@ -204,6 +204,9 @@ foreach($materials as $m) {
 // Get categories for filter
 $categories = $db->query("SELECT DISTINCT category FROM materials WHERE category IS NOT NULL AND category != ''")->fetchAll(PDO::FETCH_COLUMN);
 
+// Get active suppliers for dropdown
+$suppliers_list = $db->query("SELECT id, supplier_name FROM suppliers WHERE status = 'active' ORDER BY supplier_name ASC")->fetchAll(PDO::FETCH_ASSOC);
+
 include '../../includes/header.php';
 include '../../includes/sidebar.php';
 ?>
@@ -459,7 +462,12 @@ include '../../includes/sidebar.php';
                 
                 <div>
                     <label class="block text-gray-700 text-sm font-medium mb-1">Supplier</label>
-                    <input type="text" name="supplier" id="supplier" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-gray-400 focus:outline-none">
+                    <select name="supplier" id="supplier" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-gray-400 focus:outline-none">
+                        <option value="">Select Supplier</option>
+                        <?php foreach($suppliers_list as $sup): ?>
+                        <option value="<?php echo htmlspecialchars($sup['supplier_name']); ?>"><?php echo htmlspecialchars($sup['supplier_name']); ?></option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
                 
                 <div>

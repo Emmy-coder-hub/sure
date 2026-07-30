@@ -63,6 +63,17 @@ try {
 } catch (Exception $e) { $present_days = 0; }
 
 try {
+    // Salary info
+    $stmt = $db->prepare("SELECT COALESCE(total_earned_salary, 0) as total_earned_salary, COALESCE(total_paid_salary, 0) as total_paid_salary FROM workers WHERE user_id = :uid");
+    $stmt->bindParam(":uid", $user_id);
+    $stmt->execute();
+    $salary_info = $stmt->fetch(PDO::FETCH_ASSOC);
+    $total_earned = floatval($salary_info['total_earned_salary']);
+    $total_paid = floatval($salary_info['total_paid_salary']);
+    $available_balance = $total_earned - $total_paid;
+} catch (Exception $e) { $total_earned = 0; $total_paid = 0; $available_balance = 0; }
+
+try {
     // Today's attendance
     $today = date('Y-m-d');
     $stmt = $db->prepare("SELECT * FROM attendance WHERE user_id = :uid AND date = :td");
@@ -164,6 +175,46 @@ include 'sidebar.php';
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- Salary Overview Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+        <div class="bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl shadow-md p-6 border border-amber-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-amber-700 uppercase tracking-wide">Remaining Wages (Unpaid)</p>
+                    <p class="text-2xl font-bold text-amber-800 mt-2"><?php echo number_format($available_balance); ?> RWF</p>
+                </div>
+                <div class="bg-amber-200 rounded-full p-3">
+                    <i class="fas fa-coins text-amber-700 text-xl"></i>
+                </div>
+            </div>
+            <p class="text-xs text-amber-600 mt-2">Total earned minus total paid</p>
+        </div>
+        <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl shadow-md p-6 border border-green-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-green-700 uppercase tracking-wide">Total Earned Salary</p>
+                    <p class="text-2xl font-bold text-green-800 mt-2"><?php echo number_format($total_earned); ?> RWF</p>
+                </div>
+                <div class="bg-green-200 rounded-full p-3">
+                    <i class="fas fa-wallet text-green-700 text-xl"></i>
+                </div>
+            </div>
+            <p class="text-xs text-green-600 mt-2">All-time earnings from attendance</p>
+        </div>
+        <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl shadow-md p-6 border border-blue-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-blue-700 uppercase tracking-wide">Total Paid Salary</p>
+                    <p class="text-2xl font-bold text-blue-800 mt-2"><?php echo number_format($total_paid); ?> RWF</p>
+                </div>
+                <div class="bg-blue-200 rounded-full p-3">
+                    <i class="fas fa-hand-holding-usd text-blue-700 text-xl"></i>
+                </div>
+            </div>
+            <p class="text-xs text-blue-600 mt-2">Amount already disbursed</p>
         </div>
     </div>
 

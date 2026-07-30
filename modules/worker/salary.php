@@ -55,6 +55,20 @@ try {
     $overall_wage = 0;
 }
 
+try {
+    $stmt = $db->prepare("SELECT COALESCE(total_earned_salary, 0) as earned, COALESCE(total_paid_salary, 0) as paid FROM workers WHERE user_id = :uid");
+    $stmt->bindParam(":uid", $user_id);
+    $stmt->execute();
+    $sal = $stmt->fetch(PDO::FETCH_ASSOC);
+    $total_earned_sal = floatval($sal['earned']);
+    $total_paid_sal = floatval($sal['paid']);
+    $available_balance = $total_earned_sal - $total_paid_sal;
+} catch (Exception $e) {
+    $total_earned_sal = 0;
+    $total_paid_sal = 0;
+    $available_balance = 0;
+}
+
 include '../../includes/header.php';
 include 'sidebar.php';
 ?>
@@ -85,9 +99,28 @@ include 'sidebar.php';
                 <p class="text-3xl font-bold mt-1"><?php echo number_format($total_wage, 2); ?> RWF</p>
             </div>
             <div class="text-right">
-                <p class="text-gray-300 text-sm">Overall Total Wage</p>
-                <p class="text-3xl font-bold mt-1"><?php echo number_format($overall_wage, 2); ?> RWF</p>
+                <p class="text-gray-300 text-sm">Unpaid Balance</p>
+                <p class="text-3xl font-bold mt-1 text-yellow-300"><?php echo number_format($available_balance, 2); ?> RWF</p>
             </div>
+        </div>
+    </div>
+
+    <!-- Salary Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-5 border border-green-200">
+            <p class="text-xs font-semibold text-green-700 uppercase tracking-wide">Total Earned Salary</p>
+            <p class="text-2xl font-bold text-green-800 mt-1"><?php echo number_format($total_earned_sal); ?> RWF</p>
+            <p class="text-xs text-green-600 mt-1">All-time earnings</p>
+        </div>
+        <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-5 border border-blue-200">
+            <p class="text-xs font-semibold text-blue-700 uppercase tracking-wide">Total Paid Salary</p>
+            <p class="text-2xl font-bold text-blue-800 mt-1"><?php echo number_format($total_paid_sal); ?> RWF</p>
+            <p class="text-xs text-blue-600 mt-1">Amount disbursed</p>
+        </div>
+        <div class="bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl p-5 border border-amber-200">
+            <p class="text-xs font-semibold text-amber-700 uppercase tracking-wide">Available Balance</p>
+            <p class="text-2xl font-bold text-amber-800 mt-1"><?php echo number_format($available_balance); ?> RWF</p>
+            <p class="text-xs text-amber-600 mt-1">Unpaid (Earned &minus; Paid)</p>
         </div>
     </div>
 

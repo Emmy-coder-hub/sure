@@ -77,6 +77,78 @@ if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQU
     }
 }
 
+// Handle Salary Payment
+if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['action'] == 'pay_salary') {
+    $pay_worker_id = $_POST['pay_worker_id'] ?? 0;
+    $pay_amount = floatval($_POST['pay_amount'] ?? 0);
+    $pay_method = $_POST['pay_method'] ?? 'cash';
+    $pay_notes = trim($_POST['pay_notes'] ?? '');
+
+    if ($pay_worker_id <= 0 || $pay_amount <= 0) {
+        $error = "Please select a worker and enter a valid amount.";
+    } else {
+        try {
+            // Check worker's unpaid balance
+            $stmt = $db->prepare("SELECT COALESCE(total_earned_salary, 0) as earned, COALESCE(total_paid_salary, 0) as paid FROM workers WHERE user_id = ?");
+            $stmt->execute([$pay_worker_id]);
+            $w = $stmt->fetch(PDO::FETCH_ASSOC);
+            $unpaid = floatval($w['earned']) - floatval($w['paid']);
+
+            if ($pay_amount > $unpaid) {
+                $error = "Payment amount (".number_format($pay_amount)." RWF) exceeds unpaid balance (".number_format($unpaid)." RWF).";
+            } else {
+                // Check company budget
+                $budget = $db->query("SELECT COALESCE(available_budget, 0) FROM company_budget LIMIT 1")->fetchColumn();
+                if ($pay_amount > floatval($budget)) {
+                    $error = "Insufficient company budget. Available: ".number_format($budget)." RWF.";
+                } else {
+                    $db->beginTransaction();
+
+                    // Insert payment record
+                    $stmt = $db->prepare("INSERT INTO salary_payments (worker_user_id, amount, payment_date, payment_method, notes, paid_by) VALUES (?, ?, ?, ?, ?, ?)");
+                    $stmt->execute([$pay_worker_id, $pay_amount, date('Y-m-d'), $pay_method, $pay_notes, $_SESSION['user_id']]);
+
+                    // Update worker's total_paid_salary
+                    $stmt = $db->prepare("UPDATE workers SET total_paid_salary = total_paid_salary + ? WHERE user_id = ?");
+                    $stmt->execute([$pay_amount, $pay_worker_id]);
+
+                    // Deduct from company budget
+                    $db->exec("UPDATE company_budget SET available_budget = available_budget - $pay_amount");
+
+                    // Log activity
+                    $worker_name = $db->prepare("SELECT full_name FROM users WHERE id = ?");
+                    $worker_name->execute([$pay_worker_id]);
+                    $wname = $worker_name->fetchColumn();
+                    logActivity($_SESSION['user_id'], 'salary_payment', "Paid ".number_format($pay_amount)." RWF salary to $wname");
+
+                    $db->commit();
+                    $success = "Salary payment of ".number_format($pay_amount)." RWF processed successfully!";
+                }
+            }
+        } catch (PDOException $e) {
+            $db->rollBack();
+            $error = "Payment error: " . $e->getMessage();
+        }
+    }
+}
+
+// AJAX: Get worker salary details
+if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
+    if (isset($_GET['get_worker_salary']) && is_numeric($_GET['get_worker_salary'])) {
+        $wid = $_GET['get_worker_salary'];
+        $stmt = $db->prepare("SELECT u.full_name, COALESCE(w.total_earned_salary, 0) as earned, COALESCE(w.total_paid_salary, 0) as paid FROM users u LEFT JOIN workers w ON w.user_id = u.id WHERE u.id = ?");
+        $stmt->execute([$wid]);
+        $data = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($data) {
+            $data['unpaid'] = floatval($data['earned']) - floatval($data['paid']);
+            echo json_encode(['success' => true, 'data' => $data]);
+        } else {
+            echo json_encode(['success' => false]);
+        }
+        exit;
+    }
+}
+
 $month = $_GET['month'] ?? date('Y-m');
 $worker_filter = $_GET['worker_id'] ?? '';
 $view = $_GET['view'] ?? 'summary';
@@ -86,9 +158,18 @@ $date_to = date('Y-m-t', strtotime($date_from));
 
 $workers_list = $db->query("SELECT u.id, u.full_name FROM users u WHERE " . staffRoleFilter('u') . " ORDER BY u.full_name")->fetchAll(PDO::FETCH_ASSOC);
 
+// Calculate total earned/paid from workers table (all-time)
+$all_time_stmt = $db->query("SELECT COALESCE(SUM(total_earned_salary), 0) as total_earned_all, COALESCE(SUM(total_paid_salary), 0) as total_paid_all FROM workers");
+$all_time = $all_time_stmt->fetch(PDO::FETCH_ASSOC);
+$total_earned_all = floatval($all_time['total_earned_all']);
+$total_paid_all = floatval($all_time['total_paid_all']);
+$total_unpaid_all = $total_earned_all - $total_paid_all;
+
 // Calculate salary per worker for the period (uses snapshot daily_rate from attendance)
 $query = "SELECT u.id, u.full_name, u.department, u.employee_id,
                  COALESCE(w.daily_rate, 0) as daily_rate,
+                 COALESCE(w.total_earned_salary, 0) as total_earned_salary,
+                 COALESCE(w.total_paid_salary, 0) as total_paid_salary,
                  COUNT(a.id) as total_days,
                  SUM(CASE WHEN a.status IN ('present','late') THEN 1 ELSE 0 END) as present_days,
                  SUM(CASE WHEN a.status = 'absent' THEN 1 ELSE 0 END) as absent_days,
@@ -212,10 +293,12 @@ include '../../includes/sidebar.php';
     </div>
 
     <!-- Summary Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div class="stat-card"><p class="text-gray-500 text-xs">Total Payroll</p><p class="text-2xl font-bold text-gray-800"><?php echo number_format($total_payroll); ?> RWF</p></div>
-        <div class="stat-card"><p class="text-gray-500 text-xs">Workers</p><p class="text-2xl font-bold text-blue-600"><?php echo count($workers); ?></p></div>
-        <div class="stat-card"><p class="text-gray-500 text-xs">Total Working Days</p><p class="text-2xl font-bold text-green-600"><?php echo $total_present; ?></p></div>
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+        <div class="stat-card"><p class="text-gray-500 text-xs">Total Payroll (This Month)</p><p class="text-2xl font-bold text-gray-800"><?php echo number_format($total_payroll); ?> RWF</p></div>
+        <div class="stat-card"><p class="text-gray-500 text-xs">All-Time Earned</p><p class="text-2xl font-bold text-blue-600"><?php echo number_format($total_earned_all); ?> RWF</p></div>
+        <div class="stat-card"><p class="text-gray-500 text-xs">All-Time Paid</p><p class="text-2xl font-bold text-green-600"><?php echo number_format($total_paid_all); ?> RWF</p></div>
+        <div class="stat-card"><p class="text-gray-500 text-xs">Total Unpaid Balance</p><p class="text-2xl font-bold text-amber-600"><?php echo number_format($total_unpaid_all); ?> RWF</p></div>
+        <div class="stat-card"><p class="text-gray-500 text-xs">Workers</p><p class="text-2xl font-bold text-gray-800"><?php echo count($workers); ?></p></div>
     </div>
 
     <!-- Detail View -->
@@ -287,12 +370,19 @@ include '../../includes/sidebar.php';
                         <th class="px-4 py-3 text-center">Absent</th>
                         <th class="px-4 py-3 text-center">Late</th>
                         <th class="px-4 py-3 text-center">Half Day</th>
-                        <th class="px-4 py-3 text-right">Total Wage</th>
+                        <th class="px-4 py-3 text-right">Monthly Wage</th>
+                        <th class="px-4 py-3 text-right">Total Earned</th>
+                        <th class="px-4 py-3 text-right">Total Paid</th>
+                        <th class="px-4 py-3 text-right">Unpaid Balance</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (count($workers) > 0): ?>
-                        <?php foreach ($workers as $w): ?>
+                        <?php foreach ($workers as $w): 
+                            $earned = floatval($w['total_earned_salary']);
+                            $paid = floatval($w['total_paid_salary']);
+                            $balance = $earned - $paid;
+                        ?>
                         <tr class="border-b hover:bg-gray-50">
                             <td class="px-4 py-3"><input type="checkbox" class="worker-checkbox" value="<?php echo $w['id']; ?>"></td>
                             <td class="px-4 py-3">
@@ -316,10 +406,104 @@ include '../../includes/sidebar.php';
                             <td class="px-4 py-3 text-center text-yellow-500"><?php echo $w['late_days']; ?></td>
                             <td class="px-4 py-3 text-center text-blue-500"><?php echo $w['half_days']; ?></td>
                             <td class="px-4 py-3 text-right font-bold text-gray-800"><?php echo number_format($w['total_wage']); ?> RWF</td>
+                            <td class="px-4 py-3 text-right text-blue-700"><?php echo number_format($earned); ?> RWF</td>
+                            <td class="px-4 py-3 text-right text-green-700"><?php echo number_format($paid); ?> RWF</td>
+                            <td class="px-4 py-3 text-right font-bold <?php echo $balance > 0 ? 'text-amber-600' : 'text-gray-400'; ?>"><?php echo number_format($balance); ?> RWF</td>
                         </tr>
                         <?php endforeach; ?>
                     <?php else: ?>
-                    <tr><td colspan="9" class="text-center py-10 text-gray-400">No worker salary data for <?php echo date('F Y', strtotime($date_from)); ?></td></tr>
+                    <tr><td colspan="12" class="text-center py-10 text-gray-400">No worker salary data for <?php echo date('F Y', strtotime($date_from)); ?></td></tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Salary Payment Section -->
+    <div class="bg-white rounded-xl border border-gray-200 p-5 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h3 class="font-bold text-gray-800 text-lg">Salary Payment</h3>
+            <div class="text-sm bg-blue-50 border border-blue-200 rounded-lg px-4 py-2">
+                <span class="text-blue-700">Company Budget: <strong id="companyBudgetDisplay"><?php echo number_format($db->query("SELECT COALESCE(available_budget, 0) FROM company_budget LIMIT 1")->fetchColumn()); ?></strong> RWF</span>
+            </div>
+        </div>
+        <form method="POST" id="paySalaryForm" class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+            <input type="hidden" name="action" value="pay_salary">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1">Worker</label>
+                <select name="pay_worker_id" id="payWorkerSelect" required class="filter-input w-full" onchange="loadWorkerSalary(this.value)">
+                    <option value="">Select Worker</option>
+                    <?php foreach ($workers_list as $w): ?>
+                    <option value="<?php echo $w['id']; ?>"><?php echo htmlspecialchars($w['full_name']); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1">Unpaid Balance</label>
+                <div id="unpaidBalanceDisplay" class="text-lg font-bold text-amber-600 py-1">-- RWF</div>
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1">Payment Amount (RWF)</label>
+                <input type="number" name="pay_amount" id="payAmount" class="filter-input w-full" step="1" min="1" placeholder="Amount" required>
+                <button type="button" onclick="setFullPayment()" class="text-xs text-blue-600 hover:underline mt-1">Pay Full Balance</button>
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1">Method</label>
+                <select name="pay_method" class="filter-input w-full">
+                    <option value="cash">Cash</option>
+                    <option value="bank_transfer">Bank Transfer</option>
+                    <option value="mobile_money">Mobile Money</option>
+                    <option value="check">Check</option>
+                </select>
+            </div>
+            <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition">Process Payment</button>
+        </form>
+        <div class="mt-3">
+            <input type="text" name="pay_notes" form="paySalaryForm" class="filter-input w-full" placeholder="Payment notes (optional)" maxlength="255">
+        </div>
+    </div>
+
+    <!-- Payment History -->
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-6">
+        <div class="p-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-gray-800">Payment History</h3>
+            <div class="text-xs text-gray-500">Total Paid: <strong id="totalPaidDisplay"><?php echo number_format($db->query("SELECT COALESCE(SUM(amount), 0) FROM salary_payments")->fetchColumn()); ?></strong> RWF</div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50">
+                    <tr class="border-b">
+                        <th class="px-4 py-3 text-left">Date</th>
+                        <th class="px-4 py-3 text-left">Worker</th>
+                        <th class="px-4 py-3 text-right">Amount</th>
+                        <th class="px-4 py-3 text-center">Method</th>
+                        <th class="px-4 py-3 text-left">Notes</th>
+                        <th class="px-4 py-3 text-left">Paid By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php
+                    $payments = $db->query("
+                        SELECT sp.*, u.full_name as worker_name, a.full_name as admin_name
+                        FROM salary_payments sp
+                        LEFT JOIN users u ON u.id = sp.worker_user_id
+                        LEFT JOIN users a ON a.id = sp.paid_by
+                        ORDER BY sp.created_at DESC LIMIT 50
+                    ")->fetchAll(PDO::FETCH_ASSOC);
+                    ?>
+                    <?php if (count($payments) > 0): ?>
+                        <?php foreach ($payments as $p): ?>
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="px-4 py-3"><?php echo date('d M Y', strtotime($p['payment_date'])); ?></td>
+                            <td class="px-4 py-3 font-medium text-gray-800"><?php echo htmlspecialchars($p['worker_name']); ?></td>
+                            <td class="px-4 py-3 text-right font-bold text-green-700"><?php echo number_format($p['amount']); ?> RWF</td>
+                            <td class="px-4 py-3 text-center"><span class="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-700"><?php echo ucfirst(str_replace('_', ' ', $p['payment_method'])); ?></span></td>
+                            <td class="px-4 py-3 text-gray-600 max-w-[200px] truncate"><?php echo htmlspecialchars($p['notes'] ?? '-'); ?></td>
+                            <td class="px-4 py-3 text-gray-600"><?php echo htmlspecialchars($p['admin_name'] ?? 'System'); ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                    <tr><td colspan="6" class="text-center py-8 text-gray-400">No salary payments recorded yet</td></tr>
                     <?php endif; ?>
                 </tbody>
             </table>
@@ -418,6 +602,39 @@ function showNotification(msg, type) {
     div.textContent = msg;
     document.body.appendChild(div);
     setTimeout(() => div.remove(), 3000);
+}
+
+// Salary Payment
+let currentUnpaid = 0;
+
+function loadWorkerSalary(workerId) {
+    const display = document.getElementById('unpaidBalanceDisplay');
+    const payAmount = document.getElementById('payAmount');
+    if (!workerId) {
+        display.innerHTML = '-- RWF';
+        payAmount.value = '';
+        currentUnpaid = 0;
+        return;
+    }
+    fetch('salary.php?get_worker_salary=' + workerId, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            currentUnpaid = data.data.unpaid;
+            display.innerHTML = '<span class="' + (currentUnpaid > 0 ? 'text-amber-600' : 'text-gray-400') + '">' + parseInt(currentUnpaid).toLocaleString() + ' RWF</span>';
+        }
+    })
+    .catch(() => {
+        display.innerHTML = 'Error loading';
+    });
+}
+
+function setFullPayment() {
+    if (currentUnpaid > 0) {
+        document.getElementById('payAmount').value = currentUnpaid;
+    }
 }
 </script>
 

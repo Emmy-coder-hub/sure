@@ -14,7 +14,7 @@ $sidebar_page_map = [
     'manage_tasks.php' => 'tasks',
     'messages.php' => 'messages',
     'notifications.php' => 'notifications',
-    'meetings.php' => 'meetings',
+
     'manage_workers.php' => 'workers',
     'manage_attendance.php' => 'attendance',
     'salary.php' => 'salary',
@@ -125,9 +125,7 @@ if (isset($_SESSION['user_id'])) {
                 <span class="ml-auto bg-red-500 text-white text-xs font-bold min-w-[20px] h-[20px] flex items-center justify-center rounded-full px-1.5" style="font-size: 10px;"><?php echo $sidebar_unread_notifications > 99 ? '99+' : $sidebar_unread_notifications; ?></span>
                 <?php endif; ?>
             </a>
-            <a href="<?php echo sidebar_href('meetings.php'); ?>" class="sidebar-link <?php echo sidebar_active('meetings.php'); ?>">
-                <i class="fas fa-calendar-alt"></i> <span>Meetings</span>
-            </a>
+
 
             <?php if($is_manager): ?>
             <div class="sidebar-section">HUMAN RESOURCES</div>
@@ -178,12 +176,6 @@ if (isset($_SESSION['user_id'])) {
             </a>
             <a href="<?php echo sidebar_href('manage_homepage.php'); ?>" class="sidebar-link <?php echo sidebar_active('manage_homepage.php'); ?>">
                 <i class="fas fa-edit"></i> <span>Website Content</span>
-            </a>
-            <a href="<?php echo sidebar_href('manage_testimonials.php'); ?>" class="sidebar-link <?php echo sidebar_active('manage_testimonials.php'); ?>">
-                <i class="fas fa-star"></i> <span>Testimonials</span>
-            </a>
-            <a href="<?php echo sidebar_href('contact_messages.php'); ?>" class="sidebar-link <?php echo sidebar_active('contact_messages.php'); ?>">
-                <i class="fas fa-envelope-open-text"></i> <span>Contact Messages</span>
             </a>
             <a href="<?php echo sidebar_href('settings.php'); ?>" class="sidebar-link <?php echo sidebar_active('settings.php'); ?>">
                 <i class="fas fa-cog"></i> <span>Settings</span>

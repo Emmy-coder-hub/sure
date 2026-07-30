@@ -41,12 +41,16 @@ if (!is_dir($upload_dir)) mkdir($upload_dir, 0777, true);
 
 if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
     $id = $_GET['delete'];
-    $stmt = $db->prepare("SELECT image_path FROM testimonials WHERE id = ?");
+    $stmt = $db->prepare("SELECT * FROM testimonials WHERE id = ?");
     $stmt->execute([$id]);
-    $old = $stmt->fetchColumn();
-    if ($old && is_file('../../' . $old)) unlink('../../' . $old);
-    $db->prepare("DELETE FROM testimonials WHERE id = ?")->execute([$id]);
-    $success = "Testimonial deleted.";
+    $t = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($t) {
+        $db->exec("CREATE TABLE IF NOT EXISTS deleted_sections (id INT AUTO_INCREMENT PRIMARY KEY, content_type VARCHAR(50) NOT NULL DEFAULT 'homepage', section_key VARCHAR(100) DEFAULT '', title VARCHAR(255) DEFAULT '', subtitle VARCHAR(255) DEFAULT '', description TEXT, image_path VARCHAR(500), button_text VARCHAR(255) DEFAULT '', button_link VARCHAR(500) DEFAULT '', additional_data TEXT, raw_data TEXT, is_active TINYINT(1) DEFAULT 1, sort_order INT DEFAULT 0, original_tab VARCHAR(50) DEFAULT 'testimonials', deleted_at DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $ins = $db->prepare("INSERT INTO deleted_sections (content_type, title, description, image_path, raw_data, is_active, sort_order, original_tab) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+        $ins->execute(['testimonial', $t['name'], $t['content'], $t['image_path'] ?? '', json_encode(['name' => $t['name'], 'position' => $t['position'] ?? '', 'company' => $t['company'] ?? '', 'rating' => $t['rating'] ?? 5]), $t['is_active'] ?? 1, $t['sort_order'] ?? 0, 'testimonials']);
+        $db->prepare("DELETE FROM testimonials WHERE id = ?")->execute([$id]);
+        $success = "Testimonial moved to trash. <a href='manage_homepage.php?tab=deleted' style='color:#fff;text-decoration:underline;'>View Deleted</a>";
+    }
 }
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_testimonial'])) {
@@ -111,7 +115,7 @@ body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); c
 .page-header { background: linear-gradient(135deg, var(--primary), var(--primary-light)); padding: 24px 32px; color: #fff; }
 .page-header h1 { font-size: 24px; font-weight: 700; }
 .page-header p { color: rgba(255,255,255,0.7); font-size: 14px; margin-top: 4px; }
-.container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+.container { padding: 24px; }
 .card { background: var(--card-bg); border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid var(--border); overflow: hidden; }
 .card-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
 .card-header h3 { font-size: 16px; font-weight: 600; }
@@ -154,7 +158,10 @@ tr:hover td { background: #f8fafc; }
 
 <div class="main-content">
     <div class="page-header">
-        <h1><i class="fas fa-star mr-2"></i>Manage Testimonials</h1>
+        <div style="display:flex; align-items:center; gap:12px;">
+            <a href="manage_homepage.php?tab=testimonials" style="display:inline-flex; align-items:center; gap:6px; font-size:14px; color:#fff; background:rgba(255,255,255,0.2); padding:6px 14px; border-radius:8px; text-decoration:none; transition:background 0.15s;"><i class="fas fa-arrow-left"></i> Back</a>
+            <h1><i class="fas fa-star mr-2"></i>Manage Testimonials</h1>
+        </div>
         <p>Client testimonials shown on the homepage</p>
     </div>
     <div class="container">

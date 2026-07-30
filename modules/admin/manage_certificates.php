@@ -43,32 +43,23 @@ if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQU
     }
 }
 
-// Delete
+// Delete - move to trash
 if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
     $delete_id = $_GET['delete'];
     try {
-        $stmt = $db->prepare("SELECT image_path, images FROM certificates WHERE id = :id");
+        $stmt = $db->prepare("SELECT * FROM certificates WHERE id = :id");
         $stmt->bindParam(":id", $delete_id);
         $stmt->execute();
         $old = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($old) {
-            if ($old['image_path'] && strpos($old['image_path'], 'http') !== 0) {
-                $f = '../../' . $old['image_path'];
-                if (is_file($f)) @unlink($f);
-            }
-            if ($old['images']) {
-                foreach (json_decode($old['images'], true) ?? [] as $img) {
-                    if (strpos($img, 'http') !== 0) {
-                        $f = '../../' . $img;
-                        if (is_file($f)) @unlink($f);
-                    }
-                }
-            }
+            $db->exec("CREATE TABLE IF NOT EXISTS deleted_sections (id INT AUTO_INCREMENT PRIMARY KEY, content_type VARCHAR(50) NOT NULL DEFAULT 'homepage', section_key VARCHAR(100) DEFAULT '', title VARCHAR(255) DEFAULT '', subtitle VARCHAR(255) DEFAULT '', description TEXT, image_path VARCHAR(500), button_text VARCHAR(255) DEFAULT '', button_link VARCHAR(500) DEFAULT '', additional_data TEXT, raw_data TEXT, is_active TINYINT(1) DEFAULT 1, sort_order INT DEFAULT 0, original_tab VARCHAR(50) DEFAULT 'certificates', deleted_at DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            $ins = $db->prepare("INSERT INTO deleted_sections (content_type, title, description, image_path, raw_data, is_active, sort_order, original_tab) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+            $ins->execute(['certificate', $old['title'], $old['description'] ?? '', $old['image_path'] ?? '', json_encode(['images' => $old['images'] ?? '', 'issued_by' => $old['issued_by'] ?? '', 'issue_date' => $old['issue_date'] ?? '', 'expiry_date' => $old['expiry_date'] ?? '']), $old['is_active'] ?? 1, $old['sort_order'] ?? 0, 'certificates']);
+            $stmt2 = $db->prepare("DELETE FROM certificates WHERE id = :id");
+            $stmt2->bindParam(":id", $delete_id);
+            $stmt2->execute();
+            $success = "Certificate moved to trash. <a href='manage_homepage.php?tab=deleted' style='color:#fff;text-decoration:underline;'>View Deleted</a>";
         }
-        $stmt = $db->prepare("DELETE FROM certificates WHERE id = :id");
-        $stmt->bindParam(":id", $delete_id);
-        $stmt->execute();
-        $success = "Certificate deleted successfully!";
     } catch (PDOException $e) {
         $error = "Error deleting: " . $e->getMessage();
     }
@@ -196,7 +187,10 @@ include '../../includes/sidebar.php';
 </style>
 
 <div class="top-bar bg-white border-b border-gray-200 px-5 py-3 flex justify-between items-center sticky top-0 z-10">
-    <h1 class="text-lg font-semibold text-gray-800">Manage Certificates</h1>
+    <div class="flex items-center gap-3">
+        <a href="manage_homepage.php?tab=certificates" class="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-lg px-3 py-2 transition"><i class="fas fa-arrow-left"></i> Back</a>
+        <h1 class="text-lg font-semibold text-gray-800">Manage Certificates</h1>
+    </div>
     <div class="flex items-center space-x-4">
         <i class="fas fa-bell text-gray-400 cursor-pointer hover:text-gray-600"></i>
         <div class="flex items-center space-x-2">

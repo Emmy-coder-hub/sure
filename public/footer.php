@@ -1,4 +1,4 @@
-<footer style="background: #065f46; border-top: 1px solid rgba(255,255,255,0.05);">
+<footer style="background: #0a0f1a; border-top: 1px solid rgba(255,255,255,0.05);">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <div class="grid md:grid-cols-3 gap-6 mb-4">
             <!-- Logo & Useful Links -->
@@ -36,16 +36,16 @@
                 <?php if(!empty($fstats)): ?>
                 <div class="grid grid-cols-2 gap-2 mt-3">
                     <?php if(!empty($fstats['completed_projects'])): ?>
-                    <div><span class="text-[#22c55e] font-bold text-sm"><?php echo text($fstats['completed_projects']); ?></span><span class="text-gray-500 text-xs block">Projects</span></div>
+                    <div><span class="text-[#e0b44e] font-bold text-sm"><?php echo text($fstats['completed_projects']); ?></span><span class="text-gray-500 text-xs block">Projects</span></div>
                     <?php endif; ?>
                     <?php if(!empty($fstats['years_experience'])): ?>
-                    <div><span class="text-[#22c55e] font-bold text-sm"><?php echo text($fstats['years_experience']); ?></span><span class="text-gray-500 text-xs block">Years</span></div>
+                    <div><span class="text-[#e0b44e] font-bold text-sm"><?php echo text($fstats['years_experience']); ?></span><span class="text-gray-500 text-xs block">Years</span></div>
                     <?php endif; ?>
                     <?php if(!empty($fstats['satisfied_clients'])): ?>
-                    <div><span class="text-[#22c55e] font-bold text-sm"><?php echo text($fstats['satisfied_clients']); ?></span><span class="text-gray-500 text-xs block">Clients</span></div>
+                    <div><span class="text-[#e0b44e] font-bold text-sm"><?php echo text($fstats['satisfied_clients']); ?></span><span class="text-gray-500 text-xs block">Clients</span></div>
                     <?php endif; ?>
                     <?php if(!empty($fstats['safety_incidents'])): ?>
-                    <div><span class="text-[#22c55e] font-bold text-sm"><?php echo text($fstats['safety_incidents']); ?></span><span class="text-gray-500 text-xs block">Safety</span></div>
+                    <div><span class="text-[#e0b44e] font-bold text-sm"><?php echo text($fstats['safety_incidents']); ?></span><span class="text-gray-500 text-xs block">Safety</span></div>
                     <?php endif; ?>
                 </div>
                 <?php endif; ?>
@@ -58,26 +58,26 @@
                     <?php $fcontact = $footer_data['contact'] ?? []; ?>
                     <?php if(!empty($footer_data['address'])): ?>
                     <li class="flex items-start gap-2">
-                        <i class="fas fa-map-pin mt-0.5 text-[#22c55e] text-xs"></i>
+                        <i class="fas fa-map-pin mt-0.5 text-[#e0b44e] text-xs"></i>
                         <span class="text-gray-400 text-xs"><?php echo text($footer_data['address']); ?></span>
                     </li>
                     <?php endif; ?>
                     <?php if(!empty($fcontact['location'])): ?>
-                    <li class="flex items-start gap-2">
-                        <i class="fas fa-map-marker-alt mt-0.5 text-[#22c55e] text-xs"></i>
-                        <span class="text-gray-400 text-xs"><?php echo text($fcontact['location']); ?><?php echo !empty($fcontact['country']) ? ', ' . text($fcontact['country']) : ''; ?></span>
-                    </li>
+                    <li><a href="https://www.google.com/maps/search/<?php echo urlencode(text($fcontact['location'] . ($fcontact['country'] ?? 'Kigali'))); ?>" target="_blank" class="text-gray-400 hover:text-white text-xs transition"><i class="fas fa-map-marker-alt mr-1 text-[#e0b44e]"></i> <?php echo text($fcontact['location']); ?><?php echo !empty($fcontact['country']) ? ', ' . text($fcontact['country']) : ''; ?></a></li>
+                    <?php endif; ?>
+                    <?php if(!empty($fcontact['instagram'])): ?>
+                    <li><a href="https://instagram.com/<?php echo urlencode(text($fcontact['instagram'])); ?>" target="_blank" class="text-gray-400 hover:text-white text-xs transition"><i class="fab fa-instagram mr-1 text-[#e0b44e]"></i> <?php echo text($fcontact['instagram']); ?></a></li>
                     <?php endif; ?>
                     <?php if(!empty($fcontact['phone'])): ?>
-                    <li><a href="tel:<?php echo text($fcontact['phone']); ?>" class="text-gray-400 hover:text-white text-xs transition"><i class="fas fa-phone mr-1 text-[#22c55e]"></i> <?php echo text($fcontact['phone']); ?></a></li>
+                    <li><a href="tel:<?php echo text($fcontact['phone']); ?>" class="text-gray-400 hover:text-white text-xs transition"><i class="fas fa-phone mr-1 text-[#e0b44e]"></i> <?php echo text($fcontact['phone']); ?></a></li>
                     <?php endif; ?>
                     <?php if(!empty($fcontact['email'])): ?>
-                    <li><a href="mailto:<?php echo text($fcontact['email']); ?>" class="text-gray-400 hover:text-white text-xs transition"><i class="fas fa-envelope mr-1 text-[#22c55e]"></i> <?php echo text($fcontact['email']); ?></a></li>
+                    <li><a href="mailto:<?php echo text($fcontact['email']); ?>" class="text-gray-400 hover:text-white text-xs transition"><i class="fas fa-envelope mr-1 text-[#e0b44e]"></i> <?php echo text($fcontact['email']); ?></a></li>
                     <?php endif; ?>
                     <?php if(!empty($fcontact['website'])): ?>
-                    <li><a href="<?php echo text($fcontact['website']); ?>" target="_blank" class="text-gray-400 hover:text-white text-xs transition"><i class="fas fa-globe mr-1 text-[#22c55e]"></i> <?php echo text($fcontact['website']); ?></a></li>
+                    <li><a href="<?php echo text($fcontact['website']); ?>" target="_blank" class="text-gray-400 hover:text-white text-xs transition"><i class="fas fa-globe mr-1 text-[#e0b44e]"></i> <?php echo text($fcontact['website']); ?></a></li>
                     <?php endif; ?>
-                    <?php if(empty(array_filter([$fcontact['location']??'', $fcontact['phone']??'', $fcontact['email']??'', $footer_data['address']??'']))): ?>
+                    <?php if(empty(array_filter([$fcontact['location']??'', $fcontact['phone']??'', $fcontact['email']??'', $fcontact['instagram']??'', $footer_data['address']??'']))): ?>
                     <li><a href="contact.php" class="text-gray-400 hover:text-white text-xs transition">Contact Us</a></li>
                     <?php endif; ?>
                 </ul>
@@ -107,9 +107,9 @@
 
 <!-- Floating Action Buttons -->
 <?php
-$fab_instagram = $fab_instagram ?? 'https://instagram.com/sureengineering';
-$fab_whatsapp = $fab_whatsapp ?? 'https://wa.me/250795457310';
-$fab_phone = $fab_phone ?? 'tel:+250795457310';
+$fab_instagram = $fab_instagram ?? 'https://instagram.com/sure_engineering_group_ltd.37';
+$fab_whatsapp = $fab_whatsapp ?? 'https://wa.me/250788564847';
+$fab_phone = $fab_phone ?? 'tel:+250788564847';
 ?>
 <div class="fab-container" id="fabContainer">
     <a href="#" class="fab-item hidden-fab" id="hiddenFab" title="Quick Access">

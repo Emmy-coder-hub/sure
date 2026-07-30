@@ -208,7 +208,7 @@ include '../../includes/sidebar.php';
                         <td class="px-5 py-3"><div class="flex items-center space-x-2"><div class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center"><i class="fas fa-user text-gray-400 text-xs"></i></div><span class="font-medium text-gray-800 text-sm"><?php echo htmlspecialchars($user['full_name']); ?></span></div></td>
                         <td class="px-5 py-3 text-gray-500 text-xs hide-mobile"><?php echo htmlspecialchars($user['email']); ?></td>
                         <td class="px-5 py-3"><span class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-700"><?php
-                            $role_labels = ['admin'=>'Admin','manager'=>'Manager','supervisor'=>'Supervisor','worker'=>'Worker','owner'=>'Owner','ceo'=>'CEO','vice_ceo'=>'Vice CEO','comptable'=>'Comptable'];
+                            $role_labels = ['admin'=>'Admin','manager'=>'Manager','supervisor'=>'Supervisor','worker'=>'Worker'];
                             echo $role_labels[$user['role']] ?? ucfirst($user['role']);
                         ?></span></td>
                         <td class="px-5 py-3 text-gray-400 text-xs hide-mobile"><?php echo date('M d, Y', strtotime($user['created_at'])); ?></td>

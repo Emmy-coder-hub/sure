@@ -23,10 +23,7 @@ function generateEmployeeId($role, $department, $db) {
         'manager' => 'MGR',
         'supervisor' => 'SPV',
         'worker' => 'WRK',
-        'owner' => 'OWN',
-        'ceo' => 'CEO',
-        'vice_ceo' => 'VCE',
-        'comptable' => 'CPT'
+
     ];
     
     $dept_prefixes = [
@@ -106,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && !isset($_SERVER['HTTP_X_REQUESTED_WI
     // Role-based validation
     $allowed_roles = ['worker', 'supervisor'];
     if ($is_admin) {
-        $allowed_roles = ['admin', 'manager', 'supervisor', 'worker', 'owner', 'ceo', 'vice_ceo', 'comptable'];
+        $allowed_roles = ['admin', 'manager', 'supervisor', 'worker'];
     }
     
     if (!in_array($role, $allowed_roles)) {
@@ -359,30 +356,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && !isset($_SERVER['HTTP_X_REQUESTED_WI
                                 <p class="font-medium text-gray-800 text-sm">Admin</p>
                                 <p class="text-xs text-gray-500">Full system access</p>
                             </label>
-                            <label class="role-card cursor-pointer p-3 rounded-xl border border-gray-200 text-center hover:bg-gray-50 transition" data-role="owner">
-                                <input type="radio" name="role" value="owner" class="hidden role-radio">
-                                <i class="fas fa-gem text-2xl text-gray-600 mb-1 inline-block"></i>
-                                <p class="font-medium text-gray-800 text-sm">Owner</p>
-                                <p class="text-xs text-gray-500">Business owner</p>
-                            </label>
-                            <label class="role-card cursor-pointer p-3 rounded-xl border border-gray-200 text-center hover:bg-gray-50 transition" data-role="ceo">
-                                <input type="radio" name="role" value="ceo" class="hidden role-radio">
-                                <i class="fas fa-user-tie text-2xl text-gray-600 mb-1 inline-block"></i>
-                                <p class="font-medium text-gray-800 text-sm">CEO</p>
-                                <p class="text-xs text-gray-500">Chief executive</p>
-                            </label>
-                            <label class="role-card cursor-pointer p-3 rounded-xl border border-gray-200 text-center hover:bg-gray-50 transition" data-role="vice_ceo">
-                                <input type="radio" name="role" value="vice_ceo" class="hidden role-radio">
-                                <i class="fas fa-user-tie text-2xl text-gray-400 mb-1 inline-block"></i>
-                                <p class="font-medium text-gray-800 text-sm">Vice CEO</p>
-                                <p class="text-xs text-gray-500">Deputy executive</p>
-                            </label>
-                            <label class="role-card cursor-pointer p-3 rounded-xl border border-gray-200 text-center hover:bg-gray-50 transition" data-role="comptable">
-                                <input type="radio" name="role" value="comptable" class="hidden role-radio">
-                                <i class="fas fa-calculator text-2xl text-gray-600 mb-1 inline-block"></i>
-                                <p class="font-medium text-gray-800 text-sm">Comptable</p>
-                                <p class="text-xs text-gray-500">Financial accounts</p>
-                            </label>
+
                             <?php endif; ?>
                         </div>
                     </div>
@@ -465,11 +439,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && !isset($_SERVER['HTTP_X_REQUESTED_WI
                     'admin': 'ADM',
                     'manager': 'MGR',
                     'supervisor': 'SPV',
-                    'worker': 'WRK',
-                    'owner': 'OWN',
-                    'ceo': 'CEO',
-                    'vice_ceo': 'VCE',
-                    'comptable': 'CPT'
+                    'worker': 'WRK'
                 };
                 const dept_prefixes = {
                     'construction': 'CON',

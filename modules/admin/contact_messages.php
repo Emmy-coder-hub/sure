@@ -33,7 +33,16 @@ if (isset($_GET['mark_all_read'])) {
 }
 
 if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
-    $db->prepare("DELETE FROM contact_messages WHERE id = ?")->execute([$_GET['delete']]);
+    $del_id = $_GET['delete'];
+    $stmt = $db->prepare("SELECT * FROM contact_messages WHERE id = ?");
+    $stmt->execute([$del_id]);
+    $msg = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($msg) {
+        $db->exec("CREATE TABLE IF NOT EXISTS deleted_sections (id INT AUTO_INCREMENT PRIMARY KEY, content_type VARCHAR(50) NOT NULL DEFAULT 'homepage', section_key VARCHAR(100) DEFAULT '', title VARCHAR(255) DEFAULT '', subtitle VARCHAR(255) DEFAULT '', description TEXT, image_path VARCHAR(500), button_text VARCHAR(255) DEFAULT '', button_link VARCHAR(500) DEFAULT '', additional_data TEXT, raw_data TEXT, is_active TINYINT(1) DEFAULT 1, sort_order INT DEFAULT 0, original_tab VARCHAR(50) DEFAULT 'contact_messages', deleted_at DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $ins = $db->prepare("INSERT INTO deleted_sections (content_type, title, description, raw_data, is_active, original_tab) VALUES (?, ?, ?, ?, ?, ?)");
+        $ins->execute(['contact_message', $msg['subject'] ?: $msg['name'], $msg['message'], json_encode(['name' => $msg['name'], 'email' => $msg['email'], 'subject' => $msg['subject'], 'is_read' => $msg['is_read'] ?? 0]), 1, 'contact_messages']);
+        $db->prepare("DELETE FROM contact_messages WHERE id = ?")->execute([$del_id]);
+    }
     header("Location: contact_messages.php");
     exit;
 }
@@ -46,10 +55,6 @@ include '../../includes/header.php';
 include '../../includes/sidebar.php';
 ?>
 <style>
-:root { --primary: #0f2b4a; --primary-light: #1a3f5c; --bg: #f0f2f5; --card-bg: #fff; --text: #1e293b; --text-light: #64748b; --border: #e2e8f0; --success: #10b981; --danger: #ef4444; }
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); }
-.main-content { margin-left: 280px; transition: margin 0.3s; min-height: 100vh; }
 .page-header { background: linear-gradient(135deg, var(--primary), var(--primary-light)); padding: 24px 32px; color: #fff; }
 .page-header h1 { font-size: 24px; font-weight: 700; }
 .page-header p { color: rgba(255,255,255,0.7); font-size: 14px; margin-top: 4px; }
@@ -76,12 +81,14 @@ tr:hover td { background: #f8fafc; }
 .badge-read { background: #f1f5f9; color: #64748b; }
 .empty-state { text-align: center; padding: 60px 20px; color: var(--text-light); }
 .empty-state i { font-size: 48px; display: block; margin-bottom: 16px; opacity: 0.3; }
-@media (max-width: 768px) { .main-content { margin-left: 0; } }
 </style>
 
-<div class="main-content">
+<div class="p-5">
     <div class="page-header">
-        <h1><i class="fas fa-envelope mr-2"></i>Contact Messages</h1>
+        <div style="display:flex; align-items:center; gap:12px;">
+            <a href="manage_homepage.php?tab=contact_messages" style="display:inline-flex; align-items:center; gap:6px; font-size:14px; color:#fff; background:rgba(255,255,255,0.2); padding:6px 14px; border-radius:8px; text-decoration:none; transition:background 0.15s;"><i class="fas fa-arrow-left"></i> Back</a>
+            <h1><i class="fas fa-envelope mr-2"></i>Contact Messages</h1>
+        </div>
         <p>Messages sent from the public website contact form</p>
     </div>
     <div class="container">

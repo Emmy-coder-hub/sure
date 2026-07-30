@@ -35,10 +35,18 @@ if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQU
 if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
     $delete_id = $_GET['delete'];
     try {
-        $stmt = $db->prepare("DELETE FROM services WHERE id = :id");
-        $stmt->bindParam(":id", $delete_id);
-        $stmt->execute();
-        $success = "Service deleted successfully!";
+        $sel = $db->prepare("SELECT * FROM services WHERE id = ?");
+        $sel->execute([$delete_id]);
+        $svc = $sel->fetch(PDO::FETCH_ASSOC);
+        if ($svc) {
+            $db->exec("CREATE TABLE IF NOT EXISTS deleted_sections (id INT AUTO_INCREMENT PRIMARY KEY, content_type VARCHAR(50) NOT NULL DEFAULT 'homepage', section_key VARCHAR(100) DEFAULT '', title VARCHAR(255) DEFAULT '', subtitle VARCHAR(255) DEFAULT '', description TEXT, image_path VARCHAR(500), button_text VARCHAR(255) DEFAULT '', button_link VARCHAR(500) DEFAULT '', additional_data TEXT, raw_data TEXT, is_active TINYINT(1) DEFAULT 1, sort_order INT DEFAULT 0, original_tab VARCHAR(50) DEFAULT 'services', deleted_at DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            $ins = $db->prepare("INSERT INTO deleted_sections (content_type, title, description, image_path, raw_data, is_active, sort_order, original_tab) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+            $ins->execute(['service', $svc['title'], $svc['description'], $svc['image_path'] ?? '', json_encode(['icon' => $svc['icon'] ?? 'fa-cog', 'images' => $svc['images'] ?? '']), $svc['is_active'] ?? 1, $svc['sort_order'] ?? 0, 'services']);
+            $stmt = $db->prepare("DELETE FROM services WHERE id = :id");
+            $stmt->bindParam(":id", $delete_id);
+            $stmt->execute();
+            $success = "Service moved to trash. <a href='manage_homepage.php?tab=deleted' style='color:#fff;text-decoration:underline;'>View Deleted</a>";
+        }
     } catch (PDOException $e) {
         $error = "Error deleting service: " . $e->getMessage();
     }
@@ -139,7 +147,10 @@ include '../../includes/header.php';
 include '../../includes/sidebar.php';
 ?>
 <div class="top-bar bg-white border-b border-gray-200 px-5 py-3 flex justify-between items-center sticky top-0 z-10">
-    <h1 class="text-lg font-semibold text-gray-800">Manage Services</h1>
+    <div class="flex items-center gap-3">
+        <a href="manage_homepage.php?tab=services" class="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-lg px-3 py-2 transition"><i class="fas fa-arrow-left"></i> Back</a>
+        <h1 class="text-lg font-semibold text-gray-800">Manage Services</h1>
+    </div>
     <div class="flex items-center space-x-4">
         <i class="fas fa-bell text-gray-400 cursor-pointer hover:text-gray-600"></i>
         <div class="flex items-center space-x-2">
@@ -281,9 +292,21 @@ include '../../includes/sidebar.php';
                 <textarea name="description" id="description" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-gray-400 focus:outline-none"></textarea>
             </div>
             <div>
-                <label class="block text-gray-700 text-sm font-medium mb-1">Font Awesome Icon</label>
-                <input type="text" name="icon" id="icon" placeholder="fa-hard-hat" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-gray-400 focus:outline-none">
-                <p class="text-xs text-gray-400 mt-1">e.g. fa-hard-hat, fa-building, fa-tools, fa-paint-roller</p>
+                <label class="block text-gray-700 text-sm font-medium mb-1">Icon</label>
+                <div class="icon-picker" id="iconPicker">
+                    <div class="icon-picker-selected" id="iconPickerSelected" onclick="toggleIconDropdown()">
+                        <i class="fas" id="iconPreview"></i>
+                        <span id="iconLabel">Select an icon</span>
+                        <i class="fas fa-chevron-down ml-auto text-gray-400 text-xs"></i>
+                    </div>
+                    <div class="icon-picker-dropdown" id="iconDropdown">
+                        <div class="icon-picker-search">
+                            <input type="text" id="iconSearch" placeholder="Search icons..." oninput="filterIcons(this.value)">
+                        </div>
+                        <div class="icon-picker-grid" id="iconGrid"></div>
+                    </div>
+                </div>
+                <input type="hidden" name="icon" id="icon">
             </div>
             <div>
                 <label class="block text-gray-700 text-sm font-medium mb-1">Sort Order</label>
@@ -313,6 +336,44 @@ include '../../includes/sidebar.php';
 .preview-item .file-type-badge { position: absolute; bottom: 4px; left: 4px; background: rgba(0,0,0,0.65); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 4px; }
 .preview-item .remove-preview { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; background: rgba(239,68,68,0.9); color: #fff; border: none; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center; }
 .preview-item .play-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); color: #fff; font-size: 28px; opacity: 0.8; text-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+
+.icon-picker { position: relative; }
+.icon-picker-selected {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 8px;
+    cursor: pointer; transition: all 0.2s; background: #fff;
+}
+.icon-picker-selected:hover { border-color: #9ca3af; }
+.icon-picker-selected i:first-child { font-size: 18px; color: #22c55e; width: 24px; text-align: center; }
+.icon-picker-selected span { font-size: 14px; color: #374151; }
+.icon-picker-dropdown {
+    display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.12); z-index: 50; max-height: 320px; overflow: hidden;
+}
+.icon-picker-dropdown.active { display: block; }
+.icon-picker-search { padding: 10px 12px; border-bottom: 1px solid #f3f4f6; }
+.icon-picker-search input {
+    width: 100%; padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 8px;
+    font-size: 13px; outline: none;
+}
+.icon-picker-search input:focus { border-color: #22c55e; }
+.icon-picker-grid {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
+    padding: 10px 12px; max-height: 240px; overflow-y: auto;
+}
+.icon-picker-item {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; aspect-ratio: 1; border-radius: 8px; cursor: pointer;
+    transition: all 0.15s; font-size: 18px; color: #6b7280;
+}
+.icon-picker-item:hover { background: #f0fdf4; color: #22c55e; }
+.icon-picker-item.active { background: #22c55e; color: #fff; }
+.icon-picker-category {
+    grid-column: span 6; font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.5px; color: #9ca3af; padding: 8px 4px 4px; border-top: 1px solid #f3f4f6;
+}
+.icon-picker-category:first-child { border-top: none; padding-top: 4px; }
 </style>
 
 <script>
@@ -389,6 +450,9 @@ function openAddModal() {
     document.getElementById('service_id').value = '';
     document.getElementById('currentMediaWrap').classList.add('hidden');
     document.getElementById('is_active').checked = true;
+    document.getElementById('icon').value = '';
+    document.getElementById('iconPreview').className = 'fas';
+    document.getElementById('iconLabel').textContent = 'Select an icon';
     pendingFiles = [];
     renderPreviews();
     document.getElementById('serviceModal').classList.remove('hidden');
@@ -408,10 +472,19 @@ function openEditModal(serviceId) {
             document.getElementById('service_id').value = data.service.id;
             document.getElementById('title').value = data.service.title;
             document.getElementById('description').value = data.service.description || '';
-            document.getElementById('icon').value = data.service.icon || '';
             document.getElementById('sort_order').value = data.service.sort_order || 0;
             document.getElementById('is_active').checked = data.service.is_active == 1;
             document.getElementById('image_url').value = data.service.image_path && data.service.image_path.startsWith('http') ? data.service.image_path : '';
+
+            var editIcon = data.service.icon || '';
+            document.getElementById('icon').value = editIcon;
+            if (editIcon) {
+                document.getElementById('iconPreview').className = 'fas ' + editIcon;
+                document.getElementById('iconLabel').textContent = editIcon;
+            } else {
+                document.getElementById('iconPreview').className = 'fas';
+                document.getElementById('iconLabel').textContent = 'Select an icon';
+            }
 
             // Show current media files
             var mediaWrap = document.getElementById('currentMediaWrap');
@@ -453,7 +526,124 @@ function openEditModal(serviceId) {
 function closeModal() {
     document.getElementById('serviceModal').classList.remove('flex');
     document.getElementById('serviceModal').classList.add('hidden');
+    document.getElementById('iconDropdown').classList.remove('active');
 }
+
+// Icon Picker
+var constructionIcons = [
+    { category: 'Construction', icons: [
+        'fa-hard-hat', 'fa-helmet-safety', 'fa-helmet-un', 'fa-person-digging',
+        'fa-truck-monster', 'fa-truck-moving', 'fa-truck-pickup', 'fa-truck',
+        'fa-tractor', 'fa-ambulance', 'fa-drafting-compass', 'fa-ruler-combined',
+        'fa-ruler-vertical', 'fa-ruler-horizontal', 'fa-pencil-ruler', 'fa-drafting-compass'
+    ]},
+    { category: 'Building & Architecture', icons: [
+        'fa-building', 'fa-building-columns', 'fa-building-circle-check',
+        'fa-building-circle-exclamation', 'fa-building-circle-xmark',
+        'fa-building-shield', 'fa-building-lock', 'fa-building-wheat',
+        'fa-house-chimney', 'fa-house-chimney-crack', 'fa-house-chimney-user',
+        'fa-house-crack', 'fa-house-flood-water', 'fa-house-lock',
+        'fa-house-medical', 'fa-house-user', 'fa-hospital', 'fa-warehouse'
+    ]},
+    { category: 'Tools & Equipment', icons: [
+        'fa-tools', 'fa-screwdriver-wrench', 'fa-screwdriver',
+        'fa-hammer', 'fa-wrench', 'fa-gear', 'fa-gears',
+        'fa-paint-roller', 'fa-paintbrush', 'fa-fill-drip',
+        'fa-ruler', 'fa-tape', 'fa-scissors', 'fa-utensils'
+    ]},
+    { category: 'Engineering', icons: [
+        'fa-microchip', 'fa-microscope', 'fa-atom', 'fa-bolt',
+        'fa-plug', 'fa-solar-panel', 'fa-wind', 'fa-water',
+        'fa-faucet-drip', 'fa-faucet', 'fa-pipe-section',
+        'fa-temperature-half', 'fa-fire', 'fa-smog'
+    ]},
+    { category: 'Planning & Design', icons: [
+        'fa-clipboard-list', 'fa-clipboard-check', 'fa-clipboard',
+        'fa-file-lines', 'fa-file-contract', 'fa-file-invoice',
+        'fa-compass-drafting', 'fa-map-location-dot', 'fa-map-marked-alt',
+        'fa-projector', 'fa-chart-line', 'fa-chart-bar', 'fa-chart-pie',
+        'fa-calculator', 'fa-square-root-variable'
+    ]},
+    { category: 'Safety & Quality', icons: [
+        'fa-shield-halved', 'fa-shield', 'fa-shield-check',
+        'fa-shield-heart', 'fa-award', 'fa-certificate',
+        'fa-medal', 'fa-star', 'fa-check-double',
+        'fa-circle-check', 'fa-circle-exclamation', 'fa-triangle-exclamation',
+        'fa-shield-alt', 'fa-lock', 'fa-user-shield'
+    ]},
+    { category: 'Team & Client', icons: [
+        'fa-users', 'fa-user-tie', 'fa-user-gear', 'fa-user-check',
+        'fa-people-group', 'fa-people-carry-box', 'fa-handshake',
+        'fa-comments', 'fa-headset', 'fa-phone-volume'
+    ]},
+    { category: 'General', icons: [
+        'fa-bolt-lightning', 'fa-cube', 'fa-cubes', 'fa-box',
+        'fa-truck-fast', 'fa-dolly', 'fa-warehouse-full',
+        'fa-store', 'fa-industry', 'fa-gopuram', 'fa-archway',
+        'fa-tent', 'fa-campground', 'fa-city', 'fa-bridges-water'
+    ]}
+];
+
+function renderIconGrid(filter) {
+    var grid = document.getElementById('iconGrid');
+    grid.innerHTML = '';
+    var currentIcon = document.getElementById('icon').value;
+    var filterLower = (filter || '').toLowerCase();
+
+    constructionIcons.forEach(function(cat) {
+        var filteredIcons = cat.icons.filter(function(icon) {
+            return !filterLower || icon.toLowerCase().indexOf(filterLower) !== -1;
+        });
+        if (filteredIcons.length > 0) {
+            var catLabel = document.createElement('div');
+            catLabel.className = 'icon-picker-category';
+            catLabel.textContent = cat.category;
+            grid.appendChild(catLabel);
+
+            filteredIcons.forEach(function(icon) {
+                var item = document.createElement('div');
+                item.className = 'icon-picker-item' + (currentIcon === icon ? ' active' : '');
+                item.innerHTML = '<i class="fas ' + icon + '"></i>';
+                item.title = icon;
+                item.onclick = function() { selectIcon(icon); };
+                grid.appendChild(item);
+            });
+        }
+    });
+}
+
+function toggleIconDropdown() {
+    var dropdown = document.getElementById('iconDropdown');
+    dropdown.classList.toggle('active');
+    if (dropdown.classList.contains('active')) {
+        document.getElementById('iconSearch').value = '';
+        renderIconGrid('');
+        document.getElementById('iconSearch').focus();
+    }
+}
+
+function selectIcon(icon) {
+    document.getElementById('icon').value = icon;
+    document.getElementById('iconPreview').className = 'fas ' + icon;
+    document.getElementById('iconLabel').textContent = icon;
+    document.getElementById('iconDropdown').classList.remove('active');
+    renderIconGrid(document.getElementById('iconSearch').value);
+}
+
+function filterIcons(query) {
+    renderIconGrid(query);
+}
+
+document.addEventListener('click', function(e) {
+    var picker = document.getElementById('iconPicker');
+    if (picker && !picker.contains(e.target)) {
+        document.getElementById('iconDropdown').classList.remove('active');
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    renderIconGrid('');
+});
 </script>
 
 <?php include '../../includes/footer.php'; ?>

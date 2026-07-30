@@ -34,13 +34,40 @@ $ci = $contact_info['items'] ?? [];
                 <p class="text-gray-600 text-lg mb-10"><?php echo text($contact['description'] ?? ''); ?></p>
                 <div class="space-y-6">
                     <?php foreach($ci as $item): ?>
+                    <?php
+                        $link = $item['link'] ?? '';
+                        $value = $item['value'] ?? '';
+                        $icon = $item['icon'] ?? 'fa-info-circle';
+                        $title = $item['title'] ?? '';
+                        $href = '';
+                        if (!empty($link)) {
+                            $href = $link;
+                        } elseif (stripos($icon, 'phone') !== false || preg_match('/\+?\d{3}[\s\-]?\d{3}/', $value)) {
+                            $href = 'tel:' . preg_replace('/[^\d+]/', '', $value);
+                        } elseif (stripos($icon, 'envelope') !== false || stripos($icon, 'mail') !== false || filter_var($value, FILTER_VALIDATE_EMAIL)) {
+                            $href = 'mailto:' . $value;
+                        } elseif (stripos($icon, 'map') !== false || stripos($icon, 'location') !== false) {
+                            $href = 'https://www.google.com/maps/search/' . urlencode($value);
+                        } elseif (stripos($icon, 'instagram') !== false) {
+                            $href = 'https://instagram.com/' . ltrim($value, '@/');
+                        } elseif (stripos($icon, 'whatsapp') !== false) {
+                            $digits = preg_replace('/[^\d]/', '', $value);
+                            $href = 'https://wa.me/' . $digits;
+                        } elseif (stripos($icon, 'globe') !== false || stripos($value, 'www.') !== false || stripos($value, 'http') !== false) {
+                            $href = strpos($value, 'http') === 0 ? $value : 'https://' . $value;
+                        }
+                    ?>
                     <div class="flex items-start space-x-4">
-                        <div class="w-12 h-12 bg-[#22c55e]/10 rounded-xl flex items-center justify-center flex-shrink-0">
-                            <i class="fas <?php echo text($item['icon']); ?> text-[#22c55e]"></i>
+                        <div class="w-12 h-12 bg-[#0a0f1a]/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <i class="fas <?php echo text($icon); ?> text-[#0a0f1a]"></i>
                         </div>
                         <div>
-                            <h4 class="text-gray-900 font-semibold mb-1"><?php echo text($item['title']); ?></h4>
-                            <p class="text-gray-500"><?php echo text($item['value']); ?></p>
+                            <h4 class="text-gray-900 font-semibold mb-1"><?php echo text($title); ?></h4>
+                            <?php if(!empty($href)): ?>
+                            <a href="<?php echo text($href); ?>" <?php echo (strpos($href, 'http') === 0) ? 'target="_blank"' : ''; ?> class="text-[#0a0f1a] hover:underline"><?php echo text($value); ?></a>
+                            <?php else: ?>
+                            <p class="text-gray-500"><?php echo text($value); ?></p>
+                            <?php endif; ?>
                         </div>
                     </div>
                     <?php endforeach; ?>

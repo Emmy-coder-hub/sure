@@ -23,7 +23,7 @@ $allowed_pages = [
     'reports' => ['file' => '../admin/reports.php', 'switch_role' => true],
     'messages' => ['file' => '../admin/messages.php', 'switch_role' => true],
     'notifications' => ['file' => '../admin/notifications.php', 'switch_role' => true],
-    'meetings' => ['file' => '../admin/meetings.php', 'switch_role' => true],
+    'blogs' => ['file' => '../admin/manage_blogs.php', 'switch_role' => true, 'title' => 'Blogs'],
     'profile' => ['file' => '../admin/profile.php', 'switch_role' => true],
 ];
 
